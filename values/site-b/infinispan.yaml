@@ -1,0 +1,28 @@
+# Site B: Infinispan. Goes on top of values/infinispan-common.yaml.
+deploy:
+  container:
+    # The GossipRouters, as reached from site-b's network (compose.yaml)
+    extraJvmOpts: "-Djgroups.tunnel.hosts=10.10.2.21[7900],10.10.2.22[7900]"
+
+  infinispan:
+    jgroups:
+      stacks:
+        xsite-kubernetes:
+          stack:
+            relay.RELAY2:
+              site: site-b
+            remoteSites:
+              remoteSite:
+                name: site-b
+
+    cacheContainer:
+      # Backup to the peer site. takeOffline: once a backup has failed 3 times
+      # in a row AND 10 s have passed since the first failure, site-b stops
+      # backing up to site-a, and Keycloak keeps working in site-b alone.
+      # Shorter = faster failover, but a brief network blip then needs a manual
+      # bring-online + state push (RUNBOOK §5). The guide leaves this to alerting.
+      caches:
+        actionTokens:           { distributedCache: { backups: &backup { site-a: { backup: { strategy: SYNC, timeout: "4500", failurePolicy: FAIL, stateTransfer: { chunkSize: "16" }, takeOffline: { afterFailures: "3", minWait: "10000" } } } } } }
+        authenticationSessions: { distributedCache: { backups: *backup } }
+        loginFailures:          { distributedCache: { backups: *backup } }
+        work:                   { distributedCache: { backups: *backup } }

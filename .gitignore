@@ -1,0 +1,4 @@
+# kubeconfigs written by k3s (contain cluster admin credentials)
+.kube/
+# local overrides
+.env

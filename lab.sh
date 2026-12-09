@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Host-side entry point. The host needs only podman and a compose provider
+# (`podman compose` runs docker-compose or podman-compose). Every kubectl and
+# helm command runs inside the toolbox container.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+COMPOSE=(podman compose)
+tb() { "${COMPOSE[@]}" exec -T toolbox "$@"; }
+
+usage() {
+  cat <<USAGE
+Usage: ./lab.sh <command>
+
+  up        Start postgres, gossip routers, HAProxy, toolbox and both k3s sites
+  deploy    Helm-install Infinispan, then Keycloak, into site-a and site-b
+  verify    Check isolation, the cross-site view, and logins through the LB
+  status    Show the pods in both sites and the HAProxy backend state
+  failover  Stop site-a, prove logins still work, then start site-a again
+  down      Stop and remove the containers (volumes stay)
+  destroy   down, then delete all volumes and kubeconfigs
+USAGE
+}
+
+wait_kubeconfig() {
+  local site=$1
+  echo "==> waiting for the ${site} API server to write its kubeconfig"
+  for _ in $(seq 1 90); do
+    [[ -s .kube/${site}/kubeconfig.yaml ]] && return 0
+    sleep 2
+  done
+  echo "timeout waiting for .kube/${site}/kubeconfig.yaml" >&2
+  exit 1
+}
+
+cmd=${1:-}
+case "$cmd" in
+  up)
+    mkdir -p .kube/site-a .kube/site-b
+    "${COMPOSE[@]}" up -d
+    wait_kubeconfig site-a
+    wait_kubeconfig site-b
+    tb scripts/kubeconfig.sh
+    ;;
+  deploy)   tb scripts/deploy.sh "${@:2}" ;;
+  verify)   tb scripts/verify-isolation.sh; tb scripts/verify.sh ;;
+  status)   tb scripts/status.sh ;;
+  failover) scripts/failover.sh ;;
+  down)     "${COMPOSE[@]}" down ;;
+  destroy)  "${COMPOSE[@]}" down -v; rm -rf .kube ;;
+  *)
+    usage
+    [[ -z "$cmd" || "$cmd" == "-h" || "$cmd" == "help" ]] || exit 1
+    ;;
+esac

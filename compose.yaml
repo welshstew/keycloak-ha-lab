@@ -1,0 +1,239 @@
+# Keycloak multi-site HA lab
+#
+# Two k3s "sites" that cannot reach each other, plus the shared infrastructure
+# that a real multi-site deployment keeps outside both clusters:
+#
+#   site-a-net (10.10.1.0/24)          site-b-net (10.10.2.0/24)
+#   ├─ k3s-site-a-server  .100          ├─ k3s-site-b-server  .100
+#   ├─ k3s-site-a-agent   .101          ├─ k3s-site-b-agent   .101
+#   │                                   │
+#   ├─ postgres           .10  ─────────┤ .10   (one database, both sites)
+#   ├─ gossip-router-1    .21  ─────────┤ .21   (Infinispan cross-site relay)
+#   ├─ gossip-router-2    .22  ─────────┤ .22
+#   ├─ haproxy            .5   ─────────┤ .5    (external load balancer, :8080)
+#   └─ toolbox            .250 ─────────┘ .250  (kubectl + helm for both sites)
+#
+# The k3s nodes are attached to ONE network only. The shared services are
+# attached to both, but they are not routers, and both networks are created
+# with isolate=true so the podman host will not forward traffic between them.
+
+name: kc-ha-lab
+
+x-k3s: &k3s
+  image: ${K3S_IMAGE:-docker.io/rancher/k3s:v1.37.2-k3s1}
+  privileged: true
+  restart: unless-stopped
+  tmpfs:
+    - /run
+    - /var/run
+  ulimits:
+    nproc: 65535
+    nofile:
+      soft: 65535
+      hard: 65535
+
+x-gossip-router: &gossip-router
+  image: ${INFINISPAN_IMAGE:-quay.io/infinispan/server:16.0.16}
+  restart: unless-stopped
+  entrypoint:
+    - /usr/lib/jvm/default-java/bin/java
+    - -Xmx128m
+    - -Djava.net.preferIPv4Stack=true
+    - -cp
+    - /opt/infinispan/lib/*
+    - org.jgroups.stack.GossipRouter
+  command: ["-port", "7900", "-bind_addr", "0.0.0.0", "-dump_msgs", "registration"]
+
+services:
+  # ---------------------------------------------------------------- database
+  postgres:
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KC_DB_USERNAME:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:-keycloak-db-pass}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.10 }
+      site-b-net: { ipv4_address: 10.10.2.10 }
+
+  # ------------------------------------------- Infinispan cross-site relay
+  # JGroups GossipRouters. Each Infinispan site master opens an outbound TCP
+  # connection to both routers (JGroups TUNNEL). The routers forward
+  # cross-site traffic, so the two k3s clusters never connect to each other.
+  gossip-router-1:
+    <<: *gossip-router
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.21 }
+      site-b-net: { ipv4_address: 10.10.2.21 }
+
+  gossip-router-2:
+    <<: *gossip-router
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.22 }
+      site-b-net: { ipv4_address: 10.10.2.22 }
+
+  # ------------------------------------------------------------- site A k3s
+  k3s-site-a-server:
+    <<: *k3s
+    hostname: site-a-server
+    command:
+      - server
+      - --node-name=site-a-server
+      - --cluster-cidr=10.42.0.0/16
+      - --service-cidr=10.43.0.0/16
+      - --cluster-dns=10.43.0.10
+      - --disable=traefik,servicelb,metrics-server
+      - --tls-san=10.10.1.100
+      - --write-kubeconfig=/output/kubeconfig.yaml
+      - --write-kubeconfig-mode=644
+      # Lab: evict only when under 1 GiB free (default is a % of the disk,
+      # which a shared podman VM disk hits quickly). See docs/TROUBLESHOOTING.md.
+      - --kubelet-arg=eviction-hard=nodefs.available<1Gi,imagefs.available<1Gi
+    environment:
+      K3S_TOKEN: ${K3S_TOKEN_SITE_A:-site-a-lab-token}
+    volumes:
+      - k3s-site-a-server:/var/lib/rancher/k3s
+      # node password: must survive container re-creation, or the server rejects the node
+      - k3s-site-a-server-node:/etc/rancher/node
+      - ./.kube/site-a:/output
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.100 }
+
+  k3s-site-a-agent:
+    <<: *k3s
+    hostname: site-a-agent
+    command:
+      - agent
+      - --node-name=site-a-agent
+      # Lab: evict only when under 1 GiB free (default is a % of the disk,
+      # which a shared podman VM disk hits quickly). See docs/TROUBLESHOOTING.md.
+      - --kubelet-arg=eviction-hard=nodefs.available<1Gi,imagefs.available<1Gi
+    environment:
+      K3S_URL: https://10.10.1.100:6443
+      K3S_TOKEN: ${K3S_TOKEN_SITE_A:-site-a-lab-token}
+    volumes:
+      - k3s-site-a-agent:/var/lib/rancher/k3s
+      # node password: must survive container re-creation, or the server rejects the node
+      - k3s-site-a-agent-node:/etc/rancher/node
+    depends_on: [k3s-site-a-server]
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.101 }
+
+  # ------------------------------------------------------------- site B k3s
+  k3s-site-b-server:
+    <<: *k3s
+    hostname: site-b-server
+    command:
+      - server
+      - --node-name=site-b-server
+      - --cluster-cidr=10.52.0.0/16
+      - --service-cidr=10.53.0.0/16
+      - --cluster-dns=10.53.0.10
+      - --disable=traefik,servicelb,metrics-server
+      - --tls-san=10.10.2.100
+      - --write-kubeconfig=/output/kubeconfig.yaml
+      - --write-kubeconfig-mode=644
+      # Lab: evict only when under 1 GiB free (default is a % of the disk,
+      # which a shared podman VM disk hits quickly). See docs/TROUBLESHOOTING.md.
+      - --kubelet-arg=eviction-hard=nodefs.available<1Gi,imagefs.available<1Gi
+    environment:
+      K3S_TOKEN: ${K3S_TOKEN_SITE_B:-site-b-lab-token}
+    volumes:
+      - k3s-site-b-server:/var/lib/rancher/k3s
+      # node password: must survive container re-creation, or the server rejects the node
+      - k3s-site-b-server-node:/etc/rancher/node
+      - ./.kube/site-b:/output
+    networks:
+      site-b-net: { ipv4_address: 10.10.2.100 }
+
+  k3s-site-b-agent:
+    <<: *k3s
+    hostname: site-b-agent
+    command:
+      - agent
+      - --node-name=site-b-agent
+      # Lab: evict only when under 1 GiB free (default is a % of the disk,
+      # which a shared podman VM disk hits quickly). See docs/TROUBLESHOOTING.md.
+      - --kubelet-arg=eviction-hard=nodefs.available<1Gi,imagefs.available<1Gi
+    environment:
+      K3S_URL: https://10.10.2.100:6443
+      K3S_TOKEN: ${K3S_TOKEN_SITE_B:-site-b-lab-token}
+    volumes:
+      - k3s-site-b-agent:/var/lib/rancher/k3s
+      # node password: must survive container re-creation, or the server rejects the node
+      - k3s-site-b-agent-node:/etc/rancher/node
+    depends_on: [k3s-site-b-server]
+    networks:
+      site-b-net: { ipv4_address: 10.10.2.101 }
+
+  # -------------------------------------------------- external load balancer
+  haproxy:
+    image: ${HAPROXY_IMAGE:-docker.io/library/haproxy:3.2-alpine}
+    restart: unless-stopped
+    ports:
+      - "${LB_HTTP_PORT:-18080}:8080"   # Keycloak through the load balancer
+      - "${LB_STATS_PORT:-18404}:8404"  # HAProxy statistics page
+    volumes:
+      - ./config/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,Z
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.5 }
+      site-b-net: { ipv4_address: 10.10.2.5 }
+
+  # ----------------------------------------------- operator workstation
+  # kubectl + helm with access to both API servers. All deploy scripts run
+  # here, so the host only needs podman.
+  toolbox:
+    image: ${TOOLBOX_IMAGE:-docker.io/alpine/k8s:1.37.2}
+    restart: unless-stopped
+    working_dir: /work
+    entrypoint: ["sleep", "infinity"]
+    environment:
+      LAB_HOST_PORT: ${LB_HTTP_PORT:-18080}
+      KC_DB_USERNAME: ${KC_DB_USERNAME:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:-keycloak-db-pass}
+      KC_ADMIN_USERNAME: ${KC_ADMIN_USERNAME:-admin}
+      KC_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      ISPN_USERNAME: ${ISPN_USERNAME:-keycloak}
+      ISPN_PASSWORD: ${ISPN_PASSWORD:-ispn-pass}
+    volumes:
+      - ./:/work:Z
+    networks:
+      site-a-net: { ipv4_address: 10.10.1.250 }
+      site-b-net: { ipv4_address: 10.10.2.250 }
+
+networks:
+  site-a-net:
+    driver: bridge
+    driver_opts:
+      isolate: "true"
+    ipam:
+      config:
+        - subnet: 10.10.1.0/24
+          gateway: 10.10.1.1
+  site-b-net:
+    driver: bridge
+    driver_opts:
+      isolate: "true"
+    ipam:
+      config:
+        - subnet: 10.10.2.0/24
+          gateway: 10.10.2.1
+
+volumes:
+  postgres-data:
+  k3s-site-a-server:
+  k3s-site-a-server-node:
+  k3s-site-a-agent:
+  k3s-site-a-agent-node:
+  k3s-site-b-server:
+  k3s-site-b-server-node:
+  k3s-site-b-agent:
+  k3s-site-b-agent-node:

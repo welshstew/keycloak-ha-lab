@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs in the toolbox.
+set -uo pipefail
+source /work/scripts/lib.sh
+rc=0
+
+log "Pods"
+for s in "${SITES[@]}"; do
+  not_ready=$(k "$s" -n "$NS" get pods --no-headers | awk '{split($2,a,"/"); if (a[1]!=a[2] || $3!="Running") print $1}')
+  if [[ -z "$not_ready" ]]; then ok "$s: all pods Running and Ready"; else bad "$s: not ready: $not_ready"; rc=1; fi
+done
+
+log "Infinispan cross-site status (per Keycloak cache)"
+for s in "${SITES[@]}"; do
+  for c in actionTokens authenticationSessions loginFailures work; do
+    st=$(ispn_rest "$s" "/rest/v2/caches/$c/x-site/backups")
+    if echo "$st" | grep -q '"online"'; then ok "$s/$c -> $st"; else bad "$s/$c -> $st"; rc=1; fi
+  done
+done
+
+log "Infinispan replication: write in site-a, read in site-b"
+key="verify-$(date +%s)"
+k site-a -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
+  -X PUT -H 'Content-Type: text/plain' -d "written-in-site-a" "http://localhost:11222/rest/v2/caches/work/${key}"
+got=$(k site-b -n "$NS" exec infinispan-0 -c infinispan -- curl -s --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
+  -H 'Accept: text/plain' "http://localhost:11222/rest/v2/caches/work/${key}")
+if [[ "$got" == "written-in-site-a" ]]; then ok "site-b read '$got'"; else bad "site-b read '$got'"; rc=1; fi
+k site-a -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
+  -X DELETE "http://localhost:11222/rest/v2/caches/work/${key}"
+
+log "HAProxy backends"
+curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'
+
+log "Logins through the load balancer (round robin, no stickiness)"
+/work/scripts/login-test.sh 10 || rc=1
+
+exit $rc

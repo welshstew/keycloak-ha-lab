@@ -1,0 +1,199 @@
+# Architecture and design decisions
+
+## Goals
+
+1. Keycloak is highly available across **two Kubernetes clusters (sites)**.
+   Either site can be lost completely while users still log in.
+2. The two clusters **cannot see each other**: no pod, node or API server in
+   one site can open a connection to the other.
+3. Keycloak uses an **external PostgreSQL** database.
+4. **Infinispan spans both sites**, and Keycloak uses it for its caches.
+5. An **external load balancer** spreads traffic across both sites.
+6. The infrastructure runs on **podman compose**, and the components are
+   deployed with **Helm charts**.
+
+This is the topology of the official
+[Keycloak multi-site guide](https://www.keycloak.org/high-availability/multi-cluster/concepts),
+which supports exactly two sites. The difference: the guide uses the Infinispan
+Operator, and this lab uses Helm charts plus GossipRouters, so that the
+clusters never need to reach each other.
+
+## Components
+
+| Component | Where | What it does |
+|---|---|---|
+| k3s site-a / site-b | `compose.yaml`: server + agent per site | Two independent Kubernetes clusters. Each site has its own podman network and its own pod/service CIDRs (`10.42/10.43` and `10.52/10.53`). |
+| PostgreSQL 17 | compose | The single source of truth for realms, users, clients and (with persistent user sessions, the default in Keycloak 26) user sessions. Both sites use it. |
+| GossipRouter ×2 | compose, image `quay.io/infinispan/server`, class `org.jgroups.stack.GossipRouter` | Relays Infinispan cross-site (RELAY2 bridge) traffic between the sites. Two routers, so losing one does not cut the link. |
+| HAProxy 3.2 | compose | External load balancer. Round robin across the four k3s nodes' Keycloak NodePort (30080), with health checks on `/health/ready` via the management NodePort (30090). |
+| toolbox | compose, `alpine/k8s` | Has kubectl and helm, and can reach both API servers. It plays the operator's workstation. |
+| Infinispan 16.0.16 ×2 per site | k3s, official chart | Remote cache store for Keycloak, with cross-site backup to the other site. |
+| Keycloak 26.8.2 ×2 per site | k3s, keycloakx chart | Runs with `--features=multi-site` and `cache-remote-*` pointing at the site-local Infinispan. |
+
+## Network isolation
+
+```
+site-a-net 10.10.1.0/24  (isolate=true)        site-b-net 10.10.2.0/24  (isolate=true)
+  k3s-site-a-server .100                         k3s-site-b-server .100
+  k3s-site-a-agent  .101                         k3s-site-b-agent  .101
+  postgres .10  ─────────── same container ─────────── postgres .10
+  gossip-router-1 .21 ──────── same container ────────── gossip-router-1 .21
+  gossip-router-2 .22 ──────── same container ────────── gossip-router-2 .22
+  haproxy .5 ───────────────── same container ────────────────── haproxy .5
+  toolbox .250 ─────────────── same container ────────────────── toolbox .250
+```
+
+- Each k3s node is attached to **one** network only.
+- The shared services are attached to both networks. That is the "WAN"
+  both sites can reach, in the same way two data centres can both reach a
+  managed database or a cloud load balancer.
+- Both networks are created with the netavark option `isolate=true`, so the
+  podman host does not forward packets between them. A container with two
+  interfaces does not route either.
+- `./lab.sh verify` proves this from inside a pod in each site: postgres and
+  both GossipRouters are reachable, and the other site's nodes, NodePorts and
+  API server are not.
+
+## Cross-site Infinispan without cross-cluster connectivity
+
+Infinispan cross-site replication uses JGroups **RELAY2**. In each site, one
+or more nodes act as *site masters*. They join a second JGroups cluster, the
+*bridge* (`xsite`), and forward updates for the backup site over it.
+
+Usually the bridge needs the site masters of each site to reach each other
+directly. The Infinispan Operator does this by exposing a GossipRouter per
+site through a LoadBalancer, NodePort or Route, and the *other* cluster
+connects into it. That requires cross-cluster connectivity, which this lab
+must not have.
+
+Instead, the bridge uses Infinispan's built-in **`tunnel` stack** (JGroups
+`TUNNEL` + `PING`):
+
+- Every bridge member opens an **outbound** TCP connection to each
+  GossipRouter in `-Djgroups.tunnel.hosts`.
+- The routers forward bridge messages between the members. No member needs
+  to be reachable by any other member, so neither k3s cluster accepts a
+  connection from outside.
+- With two routers, losing either one does not break the link.
+
+The relevant part of `values/infinispan-common.yaml`:
+
+```yaml
+jgroups:
+  stacks:
+    xsite-kubernetes:
+      stack:
+        extends: kubernetes        # local cluster: DNS_PING on <release>-ping
+        relay.RELAY2:
+          site: <site>             # set per site
+          maxSiteMasters: "128"    # every node may relay (Keycloak guide value)
+        remoteSites:
+          defaultStack: tunnel     # bridge goes through the GossipRouters
+          cluster: xsite
+          remoteSite:
+            name: <site>           # only the local site; peers are discovered
+cacheContainer:
+  transport:
+    stack: xsite-kubernetes
+```
+
+> **YAML quirk.** The Infinispan YAML parser accepts only one `remoteSite`
+> entry, written as a map. A list fails with `Unexpected element 'stacks'`,
+> and a repeated key is not valid YAML for Helm. Listing only the local site
+> is enough: the server discovers the other sites through the bridge. The
+> image's `conf/infinispan-xsite.xml` example does the same.
+
+### Keycloak caches in Infinispan
+
+The four caches the
+[Keycloak multi-site guide](https://www.keycloak.org/high-availability/multi-cluster/deploy-infinispan-kubernetes-crossdc)
+requires are defined in the server configuration. They exist before
+Keycloak starts:
+
+| Cache | Indexed entity |
+|---|---|
+| `actionTokens` | none |
+| `authenticationSessions` | `keycloak.RootAuthenticationSessionEntity` |
+| `loginFailures` | `keycloak.LoginFailureEntity` |
+| `work` | none |
+
+They all share these settings (taken from the guide):
+
+- `distributedCache`, `mode: SYNC`, `owners: 2`, `remoteTimeout: 5000`
+- `encoding: application/x-protostream`
+- `transaction: NON_DURABLE_XA`, `locking: PESSIMISTIC`, `acquireTimeout: 4000`
+- `backups.<peer>`: `strategy: SYNC`, `timeout: 4500` (must be greater than
+  the lock acquire timeout), `failurePolicy: FAIL`
+- **Lab addition:** `takeOffline: afterFailures 3, minWait 10000`. The guide
+  relies on an operator or alert to take a failed site offline. This setting
+  lets Infinispan do it on its own, so `./lab.sh failover` recovers without
+  manual steps.
+
+With persistent user sessions (the default in Keycloak 26), user and client
+sessions live in the database, not in these caches.
+
+## Keycloak
+
+All settings are in `values/keycloak-common.yaml`, plus a small file per site.
+
+| Setting | Why |
+|---|---|
+| `KC_FEATURES=multi-site` | Needed for `cache-remote-host`. Keycloak then keeps the replicated caches in the external Infinispan. |
+| `KC_CACHE_REMOTE_HOST=infinispan.keycloak.svc.cluster.local`, port 11222 | The **site-local** Infinispan. Keycloak never talks to the other site's Infinispan. Infinispan replicates. |
+| `KC_CACHE_REMOTE_USERNAME/PASSWORD` | Hot Rod credentials, from Secret `keycloak-secrets`. |
+| `KC_CACHE_REMOTE_TLS_ENABLED=false` | Lab only. The default is `true`. |
+| `KC_CACHE_REMOTE_BACKUP_SITES=<peer>` | Tells Keycloak which site the external Infinispan backs up to. |
+| `cache.stack: custom` + `KC_CACHE_STACK=kubernetes` + `-Djgroups.dns.query=keycloak-headless…` | **Important.** Keycloak still forms an embedded cluster for its local caches (realms, users, keys). The default stack, `jdbc-ping`, finds peers through the **database**. The database is shared, so pods in site-a would find the IPs of pods in site-b, which they cannot reach (and whose IPs may even exist in site-a too). DNS_PING on the site-local headless Service keeps each embedded cluster inside its site. The `kubernetes` stack is marked deprecated in 26.x but still works. Watch it on upgrades. |
+| `KC_HOSTNAME=http://localhost:18080` | The public URL is the load balancer, so URLs are the same whichever site answers. |
+| `proxy.mode: xforwarded` | HAProxy sets `X-Forwarded-For/Proto/Port`. |
+| `service.type: NodePort` (30080) + extra Service for management (30090) | The external LB reaches every node. The management NodePort exists so HAProxy can check `/health/ready`. keycloakx gives that port a random NodePort, so the values add a fixed one through `extraManifests`. |
+
+Deployment order matters only on the very first start: site-a's Keycloak
+creates the database schema, then site-b starts. `scripts/deploy.sh` does
+this.
+
+## Load balancing
+
+`config/haproxy/haproxy.cfg` uses **plain round robin with no stickiness**.
+This is deliberate: a single browser login (login page → credentials → code
+exchange) usually touches both sites. It succeeds only if the authentication
+session written in one site can be read in the other. That makes
+`scripts/login-test.sh` a direct test of cross-site replication.
+
+For production, consider:
+
+- **Stickiness** (cookie or source hash) to cut cross-site round trips. Every
+  write is already SYNC-replicated, so stickiness improves latency, not
+  correctness.
+- **Active/passive**: put the second site behind `backup` servers in HAProxy.
+  This removes nearly all cross-site write contention.
+- **Health beyond pods**: the Keycloak guide also recommends taking a site out
+  of the LB when its Infinispan loses the bridge, for example via alerts.
+
+## Why these Helm charts
+
+| Option | Verdict |
+|---|---|
+| **codecentric/keycloakx** (used) | Maintained, tracks Keycloak releases (7.4.0 ships 26.8.2), uses the official image. Its `extraEnv` (templated) and `cache.stack: custom` give full control over multi-site options and discovery. |
+| Bitnami keycloak | Stuck at Keycloak 26.3.3. Bitnami images moved to a paid catalogue, and the free ones are an unmaintained legacy registry. |
+| Keycloak Operator | Official, but installed with kubectl/OLM, not Helm. |
+| **Official Infinispan chart** (used) | Maintained by the Infinispan team. `deploy.infinispan` holds the whole server config, so JGroups RELAY2 and the caches go in values. `extraJvmOpts` carries the tunnel hosts. It is not on a plain Helm repo (the OpenShift repo only has 0.3.0), so it is installed from the GitHub tag archive URL. |
+| Infinispan Operator | Its cross-site setup needs each cluster to reach the other's API server or exposed GossipRouter. That breaks the isolation requirement. |
+
+## Production gaps (lab simplifications)
+
+- **TLS everywhere**: the Hot Rod endpoint (`cache-remote-tls-enabled`),
+  JGroups (cross-site and local, e.g. `SSL_KEY_EXCHANGE`/`ASYM_ENCRYPT` or the
+  chart's `deploy.ssl.transportSecretName`), the GossipRouters, and HTTPS at
+  the LB.
+- **PostgreSQL HA**: a single container here. In production, use a database
+  that survives a site loss (for example synchronous replication across two
+  zones, or Aurora multi-AZ as in the Keycloak guide).
+- **GossipRouter placement**: the routers are the only path between the sites.
+  Run at least two, in a third location or one per site behind addresses both
+  sites can reach.
+- **k3s control plane**: one server per site. Use three servers (embedded
+  etcd) for a highly available control plane.
+- **Secrets**: plain Kubernetes Secrets created from env vars. Use a secret
+  manager or sealed secrets.
+- **Site failure detection**: see the load-balancing notes above.

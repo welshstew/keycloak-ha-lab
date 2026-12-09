@@ -1,0 +1,118 @@
+# Values for codecentric/keycloakx (https://codecentric.github.io/helm-charts,
+# chart 7.4.0), shared by both sites. Each site adds
+# values/<site>/keycloak.yaml on top.
+#
+# Secrets are created by scripts/deploy.sh, not by the chart:
+#   keycloak-db      password                     (PostgreSQL)
+#   keycloak-secrets admin-username, admin-password,
+#                    ispn-username, ispn-password (external Infinispan)
+
+image:
+  repository: quay.io/keycloak/keycloak
+  tag: "26.8.2"
+
+fullnameOverride: keycloak
+
+replicas: 2
+
+args: ["start"]
+
+# Serve at / (the chart defaults to /auth for backwards compatibility).
+http:
+  relativePath: "/"
+
+# TLS ends at the external load balancer, which sets X-Forwarded-*.
+proxy:
+  enabled: true
+  mode: xforwarded
+  http:
+    enabled: true
+
+# Turn off the chart's default embedded-cache setup (jdbc-ping). jdbc-ping
+# finds peers through the database. Both sites share that database, so pods
+# would try to cluster ACROSS sites, and the sites cannot reach each other.
+# extraEnv below uses DNS_PING on the site-local headless Service instead.
+cache:
+  stack: custom
+
+database:
+  vendor: postgres
+  port: 5432
+  database: keycloak
+  username: keycloak
+  existingSecret: keycloak-db
+  existingSecretKey: password
+
+extraEnv: |
+  # ---- public URL = the external load balancer
+  - name: KC_HOSTNAME
+    value: {{ .Values.lab.hostname | quote }}
+  # ---- bootstrap admin (used on the very first start only)
+  - name: KC_BOOTSTRAP_ADMIN_USERNAME
+    valueFrom: { secretKeyRef: { name: keycloak-secrets, key: admin-username } }
+  - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+    valueFrom: { secretKeyRef: { name: keycloak-secrets, key: admin-password } }
+  # ---- embedded caches: cluster with pods in THIS site only
+  - name: KC_CACHE
+    value: ispn
+  - name: KC_CACHE_STACK
+    value: kubernetes
+  - name: JAVA_OPTS_APPEND
+    value: >-
+      -Djgroups.dns.query={{ include "keycloak.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
+  # ---- external Infinispan for this site (multi-site feature)
+  - name: KC_FEATURES
+    value: multi-site
+  - name: KC_CACHE_REMOTE_HOST
+    value: {{ .Values.lab.infinispanHost | quote }}
+  - name: KC_CACHE_REMOTE_PORT
+    value: "11222"
+  # Lab only. In production, enable TLS on the Infinispan endpoint and here.
+  - name: KC_CACHE_REMOTE_TLS_ENABLED
+    value: "false"
+  - name: KC_CACHE_REMOTE_USERNAME
+    valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-username } }
+  - name: KC_CACHE_REMOTE_PASSWORD
+    valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-password } }
+  - name: KC_CACHE_REMOTE_BACKUP_SITES
+    value: {{ .Values.lab.backupSites | quote }}
+
+# Free-form values that extraEnv reads (keycloakx tpl-renders extraEnv).
+lab:
+  hostname: http://localhost:18080   # deploy.sh sets this from LB_HTTP_PORT
+  infinispanHost: infinispan.keycloak.svc.cluster.local
+  backupSites: SET-PER-SITE
+
+# The external load balancer reaches Keycloak through NodePorts on every k3s node.
+service:
+  type: NodePort
+  httpPort: 8080
+  httpNodePort: 30080
+  httpsPort: 0          # no HTTPS port: TLS ends at the load balancer
+
+# keycloakx gives the management port (9000, /health/*) a random NodePort.
+# HAProxy health-checks a fixed port, so add a Service for it.
+extraManifests:
+  - |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: {{ include "keycloak.fullname" . }}-management
+      labels:
+        {{- include "keycloak.labels" . | nindent 4 }}
+    spec:
+      type: NodePort
+      selector:
+        {{- include "keycloak.selectorLabels" . | nindent 4 }}
+      ports:
+        - name: management
+          port: 9000
+          targetPort: http-internal
+          nodePort: 30090
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 768Mi
+  limits:
+    memory: 1Gi

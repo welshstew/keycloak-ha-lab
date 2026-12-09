@@ -1,0 +1,110 @@
+# Values for the official Infinispan chart
+# (https://github.com/infinispan/infinispan-helm-charts, tag 0.9.0), shared by
+# both sites. Each site adds values/<site>/infinispan.yaml on top. Helm
+# deep-merges maps, so a site file only holds what differs per site.
+#
+# deploy.infinispan is the Infinispan server configuration in YAML form. The
+# chart renders it into infinispan.yml and merges it with its defaults
+# (server endpoints, security realms, ...).
+
+images:
+  # The Keycloak multi-site guide requires Infinispan 16.0.15 or a later
+  # patch release.
+  server: quay.io/infinispan/server:16.0.16
+
+deploy:
+  replicas: 2
+
+  container:
+    imagePullPolicy: IfNotPresent
+    storage:
+      # Keycloak keeps nothing durable in these caches. The data is shared
+      # with the peer site, and Keycloak can rebuild it.
+      ephemeral: true
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 768Mi
+
+  # The identities batch (the Keycloak user plus the chart's metrics user)
+  # comes from a Secret that scripts/deploy.sh creates, so passwords stay
+  # out of git.
+  security:
+    secretName: infinispan-identities
+
+  # ClusterIP only. Keycloak in the same site is the only client.
+  expose:
+    type: ""
+
+  infinispan:
+    jgroups:
+      stacks:
+        # Local discovery: the built-in "kubernetes" stack (DNS_PING on the
+        # chart's <release>-ping headless Service). RELAY2 is added on top for
+        # cross-site replication.
+        # The bridge between sites uses the built-in "tunnel" stack. Site
+        # masters open OUTBOUND connections to the GossipRouters named in
+        # -Djgroups.tunnel.hosts (see the site files). No connection ever
+        # goes into a k3s cluster from outside.
+        # The YAML parser accepts only ONE remoteSite entry, written as a map.
+        # Listing just the local site is enough: other sites are discovered
+        # through the bridge (same as conf/infinispan-xsite.xml in the image).
+        xsite-kubernetes:
+          stack:
+            extends: kubernetes
+            relay.RELAY2:
+              site: SET-PER-SITE
+              maxSiteMasters: "128"
+            remoteSites:
+              defaultStack: tunnel
+              cluster: xsite
+              remoteSite:
+                name: SET-PER-SITE
+
+    cacheContainer:
+      transport:
+        stack: xsite-kubernetes
+
+      # The caches Keycloak needs, as defined in the Keycloak multi-site
+      # guide: SYNC, NON_DURABLE_XA, PESSIMISTIC locking, and SYNC backups
+      # with failure-policy FAIL. The site files add the "backups" block that
+      # points at the peer site.
+      caches:
+        actionTokens:
+          distributedCache: &kcCache
+            mode: SYNC
+            owners: "2"
+            statistics: "true"
+            remoteTimeout: "5000"
+            encoding:
+              mediaType: application/x-protostream
+            locking:
+              acquireTimeout: "4000"
+            transaction:
+              mode: NON_DURABLE_XA
+              locking: PESSIMISTIC
+            stateTransfer:
+              chunkSize: "16"
+        work:
+          distributedCache: *kcCache
+        authenticationSessions:
+          distributedCache:
+            <<: *kcCache
+            indexing:
+              enabled: "true"
+              storage: local-heap
+              startupMode: NONE
+              indexedEntities:
+                - keycloak.RootAuthenticationSessionEntity
+        loginFailures:
+          distributedCache:
+            <<: *kcCache
+            indexing:
+              enabled: "true"
+              storage: local-heap
+              startupMode: NONE
+              indexedEntities:
+                - keycloak.LoginFailureEntity
