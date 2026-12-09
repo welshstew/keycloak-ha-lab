@@ -1,0 +1,7 @@
+# Site A: Keycloak. Goes on top of values/keycloak-common.yaml.
+database:
+  # The postgres container, as reached from site-a's network (compose.yaml)
+  hostname: 10.10.1.10
+
+lab:
+  backupSites: site-b

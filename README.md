@@ -1,0 +1,100 @@
+# Keycloak multi-site HA lab (2 × k3s, cross-site Infinispan, podman compose)
+
+This lab runs an active/active Keycloak deployment across **two k3s clusters
+that cannot reach each other**:
+
+- Keycloak runs in both clusters and uses **one external PostgreSQL** database.
+- An **Infinispan cluster in each site** holds the Keycloak caches. It
+  replicates them synchronously to the other site (Infinispan cross-site
+  replication).
+- The cross-site link goes through **external JGroups GossipRouters**. The
+  Infinispan pods open outbound connections to the routers, so neither cluster
+  ever connects into the other.
+- An **external HAProxy** load-balances users across all four k3s nodes, in
+  both sites.
+
+The deployments use the **upstream Helm charts**, with values files from this
+repo only:
+
+| Component  | Chart | Version |
+|------------|-------|---------|
+| Keycloak 26.8.2 | [`codecentric/keycloakx`](https://github.com/codecentric/helm-charts/tree/master/charts/keycloakx) | 7.4.0 |
+| Infinispan 16.0.16 | [`infinispan/infinispan-helm-charts`](https://github.com/infinispan/infinispan-helm-charts) (official) | 0.9.0 (git tag) |
+
+```
+                         http://localhost:18080
+                                   │
+                         ┌─────────▼─────────┐
+                         │  HAProxy (LB)     │ round robin, /health/ready checks
+                         └───┬───────────┬───┘
+            site-a-net       │           │        site-b-net
+         (10.10.1.0/24)      │           │      (10.10.2.0/24)
+   ┌─────────────────────────▼──┐     ┌──▼─────────────────────────┐
+   │ k3s site-a (server + agent)│     │ k3s site-b (server + agent)│
+   │  Keycloak ×2  ──HotRod──┐  │     │  ┌──HotRod── Keycloak ×2   │
+   │  Infinispan ×2 ◄────────┘  │     │  └───────► Infinispan ×2   │
+   └──────┬──────────────┬──────┘     └──────┬──────────────┬──────┘
+          │ JDBC         │ TUNNEL (outbound) │ TUNNEL       │ JDBC
+          │        ┌─────▼──────────────────▼──────┐        │
+          │        │ GossipRouter 1 & 2 (RELAY2)   │        │
+          │        └───────────────────────────────┘        │
+          │        ┌───────────────────────────────┐        │
+          └───────►│ PostgreSQL (shared database)  │◄───────┘
+                   └───────────────────────────────┘
+     ✘ no route between site-a-net and site-b-net (isolated podman networks)
+```
+
+## Quick start
+
+Requirements: podman 5 with a compose provider (`podman compose`), and a
+podman machine in rootful mode with about 4 CPUs, 10 GB RAM and 10 GB free
+disk. kubectl and helm are not needed on the host: they run in the `toolbox`
+container.
+
+```sh
+cp .env.example .env      # optional: ports and credentials
+./lab.sh up               # podman compose up + wait for both k3s clusters
+./lab.sh deploy           # helm: Infinispan (both sites), then Keycloak
+./lab.sh verify           # isolation, cross-site status, logins through the LB
+```
+
+Then open <http://localhost:18080/admin> (admin / admin). Each response
+carries an `X-Served-By` header that names the site and node that answered.
+The HAProxy stats page is at <http://localhost:18404>.
+
+Other commands:
+
+```sh
+./lab.sh status     # pods in both sites, cross-site state, LB backends
+./lab.sh failover   # stop site-a, logins keep working, then restore site-a
+./lab.sh down       # stop the containers (volumes stay)
+./lab.sh destroy    # remove everything, volumes included
+```
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, and why each
+  decision was made (isolation, GossipRouters, cache configuration, discovery,
+  chart choices)
+- [docs/RUNBOOK.md](docs/RUNBOOK.md): the full process step by step, with
+  what each step does, how to check it, and the failover and recovery
+  procedures
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): known problems and
+  how to fix them
+
+## Repository layout
+
+```
+compose.yaml                  infrastructure: 2 k3s sites, postgres, gossip routers, HAProxy, toolbox
+config/haproxy/haproxy.cfg    external load balancer
+values/
+  infinispan-common.yaml      official Infinispan chart: server config, JGroups RELAY2, Keycloak caches
+  keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery, NodePorts
+  site-a/, site-b/            the per-site differences (site names, backup site, addresses)
+scripts/                      run in the toolbox (deploy, verify, status) or on the host (failover)
+lab.sh                        host entry point
+```
+
+> **Lab only.** TLS is off (Hot Rod, JGroups and HTTP). The credentials are
+> defaults, and PostgreSQL is a single container. See "Production gaps" in
+> docs/ARCHITECTURE.md.
