@@ -12,10 +12,13 @@ cd "$(dirname "$0")"
 #               to the peer through an SNI passthrough route on 443 (Traefik
 #               here, an OpenShift Route in production). Only 443 crosses
 #               between the sites (the `wan` container).
+#   operator    the same shape as layout A, but Infinispan (with its
+#               GossipRouter) and Keycloak are managed by the upstream
+#               Infinispan and Keycloak Operators instead of Helm charts.
 # Set it in .env or the environment. Switching: ./lab.sh up && ./lab.sh deploy
 [[ -f .env ]] && { set -a; source .env; set +a; }
 export LAYOUT=${LAYOUT:-external}
-case "$LAYOUT" in external|in-cluster) ;; *) echo "LAYOUT must be external or in-cluster" >&2; exit 1 ;; esac
+case "$LAYOUT" in external|in-cluster|operator) ;; *) echo "LAYOUT must be external, in-cluster or operator" >&2; exit 1 ;; esac
 export COMPOSE_PROFILES=$LAYOUT
 
 COMPOSE=(podman compose)
@@ -23,10 +26,11 @@ tb() { "${COMPOSE[@]}" exec -T -e LAYOUT="$LAYOUT" toolbox "$@"; }
 
 usage() {
   cat <<USAGE
-Usage: [LAYOUT=external|in-cluster] ./lab.sh <command>
+Usage: [LAYOUT=external|in-cluster|operator] ./lab.sh <command>
 
   up        Start postgres, gossip routers, HAProxy, toolbox and both k3s sites
-  deploy    Helm-install Infinispan, then Keycloak, into site-a and site-b
+  deploy    Install Infinispan, then Keycloak, into site-a and site-b
+            (Helm charts; LAYOUT=operator: OLM + the Infinispan and Keycloak Operators)
   verify    Check isolation, the cross-site view, and logins through the LB
   status    Show the pods in both sites and the HAProxy backend state
   failover  Stop site-a, prove logins still work, then start site-a again
@@ -51,11 +55,11 @@ case "$cmd" in
   up)
     echo "==> layout: $LAYOUT"
     mkdir -p .kube/site-a .kube/site-b
-    if [[ "$LAYOUT" == in-cluster ]]; then
+    if [[ "$LAYOUT" != external ]]; then
       scripts/gen-xsite-certs.sh
       COMPOSE_PROFILES=external "${COMPOSE[@]}" rm -sf gossip-router-1 gossip-router-2 2>/dev/null || true
     else
-      COMPOSE_PROFILES=in-cluster "${COMPOSE[@]}" rm -sf wan 2>/dev/null || true
+      COMPOSE_PROFILES=in-cluster,operator "${COMPOSE[@]}" rm -sf wan 2>/dev/null || true
     fi
     "${COMPOSE[@]}" up -d
     wait_kubeconfig site-a
@@ -66,8 +70,8 @@ case "$cmd" in
   verify)   tb scripts/verify-isolation.sh; tb scripts/verify.sh ;;
   status)   tb scripts/status.sh ;;
   failover) scripts/failover.sh ;;
-  down)     COMPOSE_PROFILES=external,in-cluster "${COMPOSE[@]}" down ;;
-  destroy)  COMPOSE_PROFILES=external,in-cluster "${COMPOSE[@]}" down -v; rm -rf .kube .certs ;;
+  down)     COMPOSE_PROFILES=external,in-cluster,operator "${COMPOSE[@]}" down ;;
+  destroy)  COMPOSE_PROFILES=external,in-cluster,operator "${COMPOSE[@]}" down -v; rm -rf .kube .certs ;;
   *)
     usage
     [[ -z "$cmd" || "$cmd" == "-h" || "$cmd" == "help" ]] || exit 1

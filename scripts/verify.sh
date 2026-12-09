@@ -31,6 +31,20 @@ if [[ "$LAYOUT" == in-cluster ]]; then
   done
 fi
 
+if [[ "$LAYOUT" == operator ]]; then
+  log "LAYOUT=operator: operator-managed resources and TLS on the cross-site path"
+  for s in "${SITES[@]}"; do
+    st=$(k "$s" -n "$NS" get infinispan infinispan -o jsonpath='{.status.conditions[?(@.type=="WellFormed")].status}')
+    [[ "$st" == True ]] && ok "$s: Infinispan WellFormed" || { bad "$s: Infinispan not WellFormed"; rc=1; }
+    st=$(k "$s" -n "$NS" get keycloak keycloak -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+    [[ "$st" == True ]] && ok "$s: Keycloak Ready" || { bad "$s: Keycloak not Ready"; rc=1; }
+    l=$(k "$s" -n "$NS" logs deployment/infinispan-router 2>/dev/null | grep -m1 'GossipRouter started')
+    if grep -q 'TLS' <<< "$l"; then ok "$s router (operator): ${l}"; else bad "$s router not using TLS: ${l:-no start line}"; rc=1; fi
+    a=$(k "$s" -n "$NS" get deployment infinispan-router -o jsonpath='{.spec.template.spec.containers[0].args}')
+    grep -q '"-tls_client_auth","need"' <<< "$a" && ok "$s router: client certificates required" || { bad "$s router: client auth not 'need'"; rc=1; }
+  done
+fi
+
 log "Infinispan replication: write in site-a, read in site-b"
 key="verify-$(date +%s)"
 k site-a -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \

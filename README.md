@@ -11,31 +11,45 @@ each other**:
   continue any login, so no stickiness is needed.
 
 The **target is OpenShift**. The lab runs the same charts on two k3s
-clusters in podman, as a local demo. There are three ways to run it:
+clusters in podman, as a local demo. There are four ways to run it:
 
-| | Lab: external layout (default) | Lab: layout A | OpenShift |
-|---|---|---|---|
-| Run with | `./lab.sh …` | `LAYOUT=in-cluster ./lab.sh …` | [`openshift/deploy.sh`](openshift/README.md) |
-| Clusters | 2 × k3s in podman | 2 × k3s in podman | 2 × OpenShift |
-| GossipRouters | 2, in compose, **outside** both clusters | 1 per site, **inside** each cluster | 1 per site, inside each cluster |
-| How the peer site reaches a router | it does not: both sites connect **out** to the shared routers | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: OpenShift `Route` |
-| Traffic between the sites | none | TCP 443 to the peer's ingress (the `wan` container) | TCP 443 to the peer's ingress VIP |
-| TLS on the cross-site path | off | on, client certificates required | on, client certificates required |
-| Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
-| Tested | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
+| | Lab: external layout (default) | Lab: layout A | Lab: operators | OpenShift |
+|---|---|---|---|---|
+| Run with | `./lab.sh …` | `LAYOUT=in-cluster ./lab.sh …` | `LAYOUT=operator ./lab.sh …` | [`openshift/deploy.sh`](openshift/README.md) |
+| Clusters | 2 × k3s in podman | 2 × k3s in podman | 2 × k3s in podman | 2 × OpenShift |
+| Installed with | Helm charts | Helm charts + this repo's router chart | upstream **Infinispan Operator** (via OLM) and **Keycloak Operator** | Helm charts + router chart (operators: see docs/OPENSHIFT.md) |
+| GossipRouters | 2, in compose, **outside** both clusters | 1 per site, **inside** each cluster | 1 per site, inside, created by the Infinispan Operator | 1 per site, inside each cluster |
+| How the peer site reaches a router | it does not: both sites connect **out** to the shared routers | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: OpenShift `Route` |
+| Traffic between the sites | none | TCP 443 to the peer's ingress (the `wan` container) | the same as layout A | TCP 443 to the peer's ingress VIP |
+| TLS on the cross-site path | off | on, client certificates required | on, client certificates required | on, client certificates required |
+| Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
+| Tested ([details](docs/FINDINGS.md#test-results)) | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | full: isolation, logins, failover (31 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
 
 Layout A exists because it is the OpenShift design: it needs no third
 location for the routers, only 443 between the clusters' ingresses. See
 [docs/OPENSHIFT.md](docs/OPENSHIFT.md) for why a passthrough Route works
-(and NodePort is not needed).
+(and NodePort is not needed). The operator layout builds the same shape
+with the open-source upstreams of the operators Red Hat supports on
+OpenShift (Data Grid Operator, Red Hat build of Keycloak Operator).
 
-All three use the **upstream Helm charts**, with values files from this repo:
+> **Simpler, if your sites are close:** Keycloak 26.8 also documents a
+> multi-site architecture **without** an external Infinispan (sessions in a
+> synchronously replicated database; one region, under 10 ms commit
+> latency). See "An alternative to consider" in
+> [docs/OPENSHIFT.md](docs/OPENSHIFT.md).
+
+The Helm layouts use the **upstream Helm charts**, with values files from
+this repo:
 
 | Component  | Chart | Version |
 |------------|-------|---------|
 | Keycloak 26.8.2 | [`codecentric/keycloakx`](https://github.com/codecentric/helm-charts/tree/master/charts/keycloakx) | 7.4.0 |
 | Infinispan 16.0.16 | [`infinispan/infinispan-helm-charts`](https://github.com/infinispan/infinispan-helm-charts) (official) | 0.9.0 (git tag) |
 | GossipRouter (layout A, OpenShift) | `charts/xsite-gossip-router` (in this repo: no upstream chart exists) | 0.1.0 |
+
+The operator layout uses Infinispan Operator 2.5.19 (OperatorHub.io, through
+OLM v0.46.0) and Keycloak Operator 26.8.2, with manifests from
+`manifests/layout-operator/`.
 
 ## Diagrams
 
@@ -101,6 +115,31 @@ else.
                                  └─────────────┘
      PostgreSQL: shared by both sites, as in the external layout (not shown)
      ✘ everything else between site-a-net and site-b-net is blocked
+```
+
+### Lab: operators (`LAYOUT=operator`)
+
+The same picture as layout A. What changes is who creates the pieces: the
+**Infinispan Operator** creates Infinispan *and* the router from one
+`Infinispan` resource, and the **Keycloak Operator** creates Keycloak from a
+`Keycloak` resource. Only the Traefik route in front of the router is
+hand-made, because the operator only creates Routes on OpenShift.
+
+```
+  ┌─ k3s site-a ──────────────────────────────────────────────┐
+  │  OLM ──► Infinispan Operator          Keycloak Operator   │
+  │            │ reconciles                  │ reconciles     │
+  │            ▼                             ▼                │
+  │  Infinispan "infinispan"            Keycloak "keycloak"   │
+  │   ├─ StatefulSet infinispan ×2 ◄─Hot Rod─ StatefulSet ×2  │
+  │   ├─ Deployment infinispan-router (TLS, client certs)     │
+  │   └─ Service infinispan-site:7900                         │
+  │  Cache ×4 (actionTokens, authenticationSessions, …)       │
+  │  IngressRouteTCP (Traefik, SNI passthrough):              │
+  │    xsite-router-keycloak.apps.site-a.lab                  │
+  │      → infinispan-site:7900                               │
+  └───────────────────────────────────────────────────────────┘
+    site-b: the same; the sites are linked exactly as in layout A
 ```
 
 ### OpenShift
@@ -176,6 +215,19 @@ You can also put `LAYOUT=in-cluster` in `.env`. Switching layouts on a
 running lab is just `up` + `deploy` with the other value. `verify` and
 `failover` check whichever layout is running.
 
+### Operators in the lab
+
+```sh
+LAYOUT=operator ./lab.sh up        # the same infrastructure as layout A
+LAYOUT=operator ./lab.sh deploy    # OLM, both operators, then the Infinispan/Cache/Keycloak resources
+LAYOUT=operator ./lab.sh verify
+LAYOUT=operator ./lab.sh failover
+```
+
+The first `deploy` takes longer: it pulls the OperatorHub.io catalog image
+and the operator images. Switching away from it removes the operator-managed
+Infinispan and Keycloak. OLM and the operators stay installed, idle.
+
 ## Quick start: OpenShift
 
 Needs two OpenShift clusters that can reach each other's ingress on 443, a
@@ -193,9 +245,12 @@ openshift/deploy.sh status     # cross-site status per cache, pods, routes
 
 ## Documentation
 
+- [docs/FINDINGS.md](docs/FINDINGS.md): **what the lab has shown**. Test
+  results per layout, the findings (each with how it was checked and where it
+  is applied), corrections, research results, and what is not tested yet
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, and why each
-  decision was made (isolation, GossipRouters, cache configuration, discovery,
-  chart choices)
+  decision was made (isolation, GossipRouters, the operator layout, cache
+  configuration, chart choices)
 - [docs/RUNBOOK.md](docs/RUNBOOK.md): the full process step by step, with
   what each step does, how to check it, and the failover and recovery
   procedures
@@ -203,7 +258,8 @@ openshift/deploy.sh status     # cross-site status per cache, pods, routes
   clusters**, step by step, with values files and `openshift/deploy.sh`
 - [docs/OPENSHIFT.md](docs/OPENSHIFT.md): the OpenShift design choices.
   Route (SNI passthrough) vs NodePort vs LoadBalancer, SCCs, NetworkPolicy,
-  certificates, and the Operator alternative
+  certificates, the operators on OpenShift, and Keycloak's multi-cluster v2
+  design (no external Infinispan)
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): known problems and
   how to fix them
 
@@ -216,15 +272,16 @@ compose.yaml                  lab infrastructure: 2 k3s sites, postgres, HAProxy
 config/haproxy/haproxy.cfg    lab load balancer
 config/wan/haproxy.cfg        layout A: the only path between the sites (TCP 443 to the peer's ingress)
 charts/xsite-gossip-router/   in-cluster GossipRouter + Route / IngressRouteTCP / NodePort / LoadBalancer
+manifests/layout-operator/    LAYOUT=operator: OLM Subscription, Infinispan + Cache, Keycloak resources (rendered per site)
 values/                       shared by the lab and OpenShift
   infinispan-common.yaml      official Infinispan chart: server config, JGroups RELAY2, Keycloak caches
-  keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery
+  keycloak-common.yaml        keycloakx chart: multi-site options (JGroups is off in multi-site)
   site-a/, site-b/            per site: site names, backup site, lab addresses, lab router hosts
   layout-in-cluster/          layout A: Infinispan transport TLS realm + cert mounts
 openshift/                    OpenShift: guide, deploy.sh, overlays on values/, NetworkPolicies
 scripts/                      lab scripts, run in the toolbox (deploy, verify, status) or on the host
                                 (failover); gen-xsite-certs.sh is also used for OpenShift
-docs/                         architecture, runbook, OpenShift design notes, troubleshooting
+docs/                         findings and results, architecture, runbook, OpenShift design notes, troubleshooting
 ```
 
 > **The lab is not production.** In the external layout, TLS is off

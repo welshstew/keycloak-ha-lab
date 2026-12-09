@@ -28,10 +28,12 @@ proxy:
   http:
     enabled: true
 
-# Turn off the chart's default embedded-cache setup (jdbc-ping). jdbc-ping
-# finds peers through the database. Both sites share that database, so pods
-# would try to cluster ACROSS sites, and the sites cannot reach each other.
-# extraEnv below uses DNS_PING on the site-local headless Service instead.
+# No embedded-cache clustering setup from the chart. With the multi-site
+# feature, Keycloak 26.8 turns JGroups off: its embedded caches are local,
+# and everything shared lives in the external Infinispan (Keycloak source:
+# DefaultCacheEmbeddedConfigProviderFactory.configureMultiSite). So there is
+# no discovery to configure, and the shared database cannot make the sites'
+# pods try to cluster with each other.
 cache:
   stack: custom
 
@@ -52,14 +54,6 @@ extraEnv: |
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: admin-username } }
   - name: KC_BOOTSTRAP_ADMIN_PASSWORD
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: admin-password } }
-  # ---- embedded caches: cluster with pods in THIS site only
-  - name: KC_CACHE
-    value: ispn
-  - name: KC_CACHE_STACK
-    value: kubernetes
-  - name: JAVA_OPTS_APPEND
-    value: >-
-      -Djgroups.dns.query={{ include "keycloak.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
   # ---- external Infinispan for this site (multi-site feature)
   - name: KC_FEATURES
     value: multi-site

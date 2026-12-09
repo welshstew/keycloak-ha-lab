@@ -1,0 +1,18 @@
+# The Infinispan Operator from OperatorHub.io, through OLM. olm.yaml creates
+# the `operators` namespace with a global OperatorGroup, so the operator
+# watches all namespaces. (OpenShift: the Data Grid Operator from the
+# redhat-operators catalog, same API.)
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: infinispan
+  namespace: operators
+spec:
+  name: infinispan
+  channel: stable
+  source: operatorhubio-catalog
+  sourceNamespace: olm
+  startingCSV: __ISPN_OPERATOR_CSV__
+  # Manual: OLM installs startingCSV and then waits for approval of any
+  # upgrade, so the lab stays on the pinned version.
+  installPlanApproval: Manual

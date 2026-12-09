@@ -331,10 +331,19 @@ The values are the lab's, with the OpenShift changes on top. Review these:
 - **Secrets**: `deploy.sh` creates them from `openshift.env`. In production,
   use your secret manager (External Secrets, Vault, sealed secrets) and keep
   only the Helm releases in GitOps.
-- **Supported alternative**: Red Hat supports this topology through the
-  **Red Hat build of Keycloak Operator** and the **Data Grid Operator**. The
-  Data Grid Operator creates the same router, passthrough Route and TLS from
-  an `Infinispan` CR. See docs/OPENSHIFT.md, "Supportability".
+- **Supported alternative: the operators.** Red Hat supports this topology
+  through the **Red Hat build of Keycloak Operator** and the **Data Grid
+  Operator**. The Data Grid Operator creates the same router, passthrough
+  Route and TLS from an `Infinispan` resource. The lab's `LAYOUT=operator`
+  runs the open-source upstreams of both operators with this shape, and
+  `manifests/layout-operator/` is the starting point. For what changes on
+  OpenShift (`expose.type: Route`, catalogs, TLS for Keycloak), see
+  docs/OPENSHIFT.md, "With the operators instead of Helm".
+- **What the lab has and has not tested** for this design: docs/FINDINGS.md
+  ("Not tested yet" lists what still needs a real OpenShift pair).
+- **Or no external Infinispan at all**: if both clusters are in one region
+  with a synchronously replicated database, Keycloak's multi-cluster v2
+  design is much simpler. See docs/OPENSHIFT.md, "An alternative to consider".
 
 ## Troubleshooting
 

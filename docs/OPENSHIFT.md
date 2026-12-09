@@ -127,6 +127,51 @@ in the same namespace.
   corporate firewall that only allows known sources, use an `EgressIP` for
   the namespace so the peer can allow-list one address.
 
+## With the operators instead of Helm (Data Grid + RHBK Operators)
+
+`LAYOUT=operator` in the lab runs the upstream Infinispan and Keycloak
+Operators with the same shape as layout A (see ARCHITECTURE.md). On
+OpenShift, the Red Hat builds use the same APIs. The changes from the lab's
+`manifests/layout-operator/`:
+
+| Lab (`LAYOUT=operator`) | OpenShift |
+|---|---|
+| OLM installed from its GitHub release; Subscription to `operatorhubio-catalog` | OLM is built in. Subscribe to **Data Grid** and **Red Hat build of Keycloak** from `redhat-operators` (or the community `infinispan` / `keycloak-operator` packages from `community-operators`) |
+| `Infinispan`: `sites.local.expose.type: ClusterIP` + a hand-made Traefik `IngressRouteTCP` | `expose.type: Route`: **the operator creates the passthrough Route itself**. Set `routeHostName` if you want a fixed host. |
+| `locations[].url: infinispan+xsite://<peer route host>:443` | The same (no access to the peer's API server needed). Alternative: `openshift://api.<peer>:6443` + a service-account token Secret, so the operator finds the peer's Route by itself, but each cluster then needs the other's API server. |
+| `encryption` from the `xsite-tls` Secret (keytool CA) | The same fields. The certificates still come from a CA that both clusters trust. |
+| `Cache` `v2alpha1` (operator 2.5.x) | Use the version your Data Grid Operator serves (`oc get crd caches.infinispan.org -o yaml`): the Keycloak guide uses `v2beta1`. |
+| `Keycloak`: `http.httpEnabled`, `ingress.enabled: false`, `networkPolicy.enabled: false`, NodePort Service for HAProxy | `http.tlsSecret` (or the service-CA), `ingress.enabled: true` or your own Route for the global host name, and keep the operator's NetworkPolicy on. |
+| `image: quay.io/keycloak/keycloak:26.8.2` | The RHBK image the operator defaults to (leave `image` unset). |
+
+**No embedded-cluster settings needed.** With `features.enabled:
+[multi-site]`, Keycloak 26.8 turns JGroups off: its embedded caches are
+local. So the operator's default cache stack (`jdbc-ping` on the shared
+database) does not make the two sites' pods try to cluster. The Keycloak
+multi-site guide's `Keycloak` example sets no cache stack either.
+
+## An alternative to consider: Keycloak multi-cluster v2 (no external Infinispan)
+
+Keycloak 26.8 documents a second multi-site architecture,
+["Multi-cluster deployments (v2)"](https://www.keycloak.org/high-availability/multi-cluster-v2/introduction).
+It **drops the external Infinispan entirely**. Sessions live in the
+database, and each site's Keycloak keeps local caches, invalidated across
+sites through the database (an outbox table polled every 100 ms, with the
+`stateless` feature). What it removes: the Infinispan clusters, the
+GossipRouters, the cross-site TLS, and the bring-online / push-state
+procedures. What it requires:
+
+- a database with **synchronous replication** and a commit latency under
+  10 ms (5 ms suggested) from every site: in practice, one region;
+- synchronized clocks across all nodes (skew under 10 s);
+- a global load balancer that checks `/lb-check` on each site.
+
+Tested upstream on two ROSA clusters in one AWS region with Aurora
+PostgreSQL. If your two OpenShift clusters are in one region and the
+database meets these numbers, v2 is much simpler than everything in this
+repo. If the sites are far apart, or the database cannot replicate
+synchronously, the v1 design (this repo) is the one that fits.
+
 ## Operational notes
 
 - **Router reloads.** The OpenShift router reloads HAProxy when routes
