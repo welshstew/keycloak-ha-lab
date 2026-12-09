@@ -42,19 +42,25 @@ Optional: `cp .env.example .env` and change the credentials and ports.
 
 ```sh
 mkdir -p .kube/site-a .kube/site-b
-podman compose up -d
+COMPOSE_PROFILES=$LAYOUT podman compose up -d    # lab.sh sets the profile from LAYOUT
 ```
 
-This starts:
+With `LAYOUT=in-cluster`, `up` also runs `scripts/gen-xsite-certs.sh`
+(creating `.certs/` if it is missing), and removes the containers of the
+other layout. This starts:
 
 | Container | Networks | Purpose |
 |---|---|---|
 | `k3s-site-a-server`, `k3s-site-a-agent` | site-a-net | site-a cluster (pods 10.42/16, services 10.43/16) |
 | `k3s-site-b-server`, `k3s-site-b-agent` | site-b-net | site-b cluster (pods 10.52/16, services 10.53/16) |
 | `postgres` | both | shared Keycloak database `keycloak` |
-| `gossip-router-1`, `gossip-router-2` | both | Infinispan cross-site relay, port 7900 |
+| `gossip-router-1`, `gossip-router-2` | both | **external layout only**: Infinispan cross-site relay, port 7900 |
+| `wan` | both | **layout A only**: forwards TCP 443 to the peer site's nodes (its ingress). Nothing else crosses |
 | `haproxy` | both | load balancer, host ports 18080 / 18404 |
 | `toolbox` | both | kubectl + helm |
+
+k3s's bundled Traefik and ServiceLB are enabled on every node (:80/:443).
+Only layout A uses them.
 
 Each k3s server writes its kubeconfig to `.kube/<site>/kubeconfig.yaml`.
 `scripts/kubeconfig.sh` (run in the toolbox) rewrites the server address from
@@ -86,6 +92,7 @@ The secrets come from environment variables, so no password is in git:
 | `infinispan-identities` | `identities-batch` (Infinispan CLI batch: creates the `keycloak` user in group `admin` and the chart's `monitor` metrics user), `username`, `password` | Infinispan chart (`deploy.security.secretName`) |
 | `keycloak-db` | `password` | keycloakx (`database.existingSecret`) |
 | `keycloak-secrets` | `admin-username`, `admin-password`, `ispn-username`, `ispn-password` | keycloakx `extraEnv` |
+| `xsite-tls` (**layout A**) | `router.p12`, `transport.p12`, `truststore.p12`, `password` | the GossipRouter chart and the Infinispan transport realm (§5b) |
 
 ### 2b. Helm install (official chart, from its git tag)
 
@@ -141,7 +148,7 @@ helm repo add codecentric https://codecentric.github.io/helm-charts
 helm --kubeconfig .kube/site-a/config upgrade --install keycloak codecentric/keycloakx \
   --version 7.4.0 -n keycloak \
   -f values/keycloak-common.yaml -f values/site-a/keycloak.yaml \
-  --set lab.hostname=http://localhost:18080
+  --set lab.hostname=http://localhost:18080 --set database.username=keycloak
 kubectl --kubeconfig .kube/site-a/config -n keycloak rollout status statefulset/keycloak
 # then the same for site-b
 ```
@@ -149,6 +156,13 @@ kubectl --kubeconfig .kube/site-a/config -n keycloak rollout status statefulset/
 Site-a goes first so that a single Keycloak creates (or migrates) the shared
 database schema. Keycloak takes a database lock, so starting both at once
 would also work, just more slowly.
+
+Before this step, `deploy.sh` compares each site's Infinispan StatefulSet
+revision from before and after the Infinispan upgrade. If it changed and
+Keycloak is already installed, it runs
+`kubectl rollout restart statefulset/keycloak` in that site. Keycloak
+registers its protobuf schema with Infinispan only when Keycloak starts, and
+a fully replaced Infinispan cluster no longer has it.
 
 **Check** the Keycloak log for the remote Infinispan connection:
 
@@ -303,9 +317,10 @@ Infinispan is replaced as a whole, Keycloak restarts.
 | Scale Keycloak | `--set replicas=3` on the keycloakx release (per site) |
 | Scale Infinispan | `--set deploy.replicas=3` on the infinispan release. Caches use `owners: 2`. |
 | Upgrade Keycloak | Change `image.tag` (and the keycloakx chart version) in `values/keycloak-common.yaml`, then run `./lab.sh deploy`. Upgrade one site at a time. For a minor version, the Keycloak guide recommends taking the site out of the LB while it upgrades. |
-| Upgrade Infinispan | Change `images.server`. Stay on 16.0.x ≥ 16.0.15, the stream Keycloak supports. |
+| Upgrade Infinispan | Change `images.server`. Stay on 16.0.x ≥ 16.0.15, the stream Keycloak supports. A rolling upgrade keeps Keycloak's protobuf schema. Anything that replaces the whole cluster at once (for example switching TLS) loses it, and `./lab.sh deploy` then restarts Keycloak in that site (see TROUBLESHOOTING.md). |
+| Switch layout | `LAYOUT=<external\|in-cluster> ./lab.sh up && LAYOUT=... ./lab.sh deploy` (or set `LAYOUT` in `.env`) |
 | Status | `./lab.sh status` |
-| Logs | `k site-a -n keycloak logs statefulset/keycloak`, `podman compose logs haproxy gossip-router-1` |
+| Logs | `k site-a -n keycloak logs statefulset/keycloak`, `podman compose logs haproxy`. Routers: `podman compose logs gossip-router-1` (external) or `k site-a -n keycloak logs deploy/xsite-router` (layout A) |
 | Infinispan CLI | `k site-a -n keycloak exec -it infinispan-0 -- /opt/infinispan/bin/cli.sh -c http://keycloak:ispn-pass@localhost:11222` then `site status`, `describe` |
 
 ## 7. Tear down
