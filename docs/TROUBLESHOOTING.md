@@ -53,6 +53,9 @@ deploy passes the port into `KC_HOSTNAME`).
 
 ## Cross-site status not `online`
 
+External layout below. For layout A, see "Layout A: cross-site view does not
+form" further down.
+
 ```sh
 podman compose logs gossip-router-1 gossip-router-2   # "added ... to group xsite" from BOTH sites?
 k site-a -n keycloak logs infinispan-0 | grep -E 'RELAY2|XSITE'

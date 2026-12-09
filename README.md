@@ -33,6 +33,8 @@ repo only:
 | Infinispan 16.0.16 | [`infinispan/infinispan-helm-charts`](https://github.com/infinispan/infinispan-helm-charts) (official) | 0.9.0 (git tag) |
 | GossipRouter (layout A only) | `charts/xsite-gossip-router` (in this repo: no upstream chart exists) | 0.1.0 |
 
+The default (external) layout:
+
 ```
                          http://localhost:18080
                                    │
@@ -55,6 +57,10 @@ repo only:
                    └───────────────────────────────┘
      ✘ no route between site-a-net and site-b-net (isolated podman networks)
 ```
+
+In layout A, the GossipRouter box moves into each cluster (one per site),
+and the only link between the networks is TCP 443 to the peer's ingress.
+See the diagram in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#layout-a-gossiprouters-inside-the-clusters-layoutin-cluster).
 
 ## Quick start
 
