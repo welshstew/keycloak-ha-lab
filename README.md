@@ -1,39 +1,48 @@
-# Keycloak multi-site HA lab (2 × k3s, cross-site Infinispan, podman compose)
+# Keycloak multi-site HA across two isolated clusters (OpenShift target, k3s lab)
 
-This lab runs an active/active Keycloak deployment across **two k3s clusters
-that cannot reach each other**:
+Active/active Keycloak across **two Kubernetes clusters that cannot reach
+each other**:
 
-- Keycloak runs in both clusters and uses **one external PostgreSQL** database.
-- An **Infinispan cluster in each site** holds the Keycloak caches. It
+- Keycloak runs in both clusters and uses **one shared PostgreSQL** database.
+- An **Infinispan cluster in each site** holds the Keycloak caches, and
   replicates them synchronously to the other site (Infinispan cross-site
-  replication).
-- The cross-site link goes through **external JGroups GossipRouters**. The
-  Infinispan pods open outbound connections to the routers, so neither cluster
-  ever connects into the other.
-- An **external HAProxy** load-balances users across all four k3s nodes, in
-  both sites.
+  replication, RELAY2 over JGroups GossipRouters).
+- A **load balancer** in front sends users to either site. Any site can
+  continue any login, so no stickiness is needed.
 
-The **target is OpenShift**; k3s is the local demo. There are two
-**layouts** for the cross-site link, chosen with `LAYOUT`:
+The **target is OpenShift**. The lab runs the same charts on two k3s
+clusters in podman, as a local demo. There are three ways to run it:
 
-| | `LAYOUT=external` (default) | `LAYOUT=in-cluster` ("layout A") |
-|---|---|---|
-| GossipRouters | 2, in compose, outside both clusters | 1 per site, **inside** each cluster |
-| Exposure to the peer site | none needed (outbound only) | **SNI passthrough route on 443**: Traefik `IngressRouteTCP` in k3s, an OpenShift passthrough `Route` in production |
-| What crosses between sites | nothing | TCP 443 to the peer's ingress, and nothing else (the `wan` container) |
-| TLS on the cross-site path | off (lab) | **on**, with client certificates required |
-| OpenShift guidance | n/a | [docs/OPENSHIFT.md](docs/OPENSHIFT.md) |
+| | Lab: external layout (default) | Lab: layout A | OpenShift |
+|---|---|---|---|
+| Run with | `./lab.sh …` | `LAYOUT=in-cluster ./lab.sh …` | [`openshift/deploy.sh`](openshift/README.md) |
+| Clusters | 2 × k3s in podman | 2 × k3s in podman | 2 × OpenShift |
+| GossipRouters | 2, in compose, **outside** both clusters | 1 per site, **inside** each cluster | 1 per site, inside each cluster |
+| How the peer site reaches a router | it does not: both sites connect **out** to the shared routers | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: OpenShift `Route` |
+| Traffic between the sites | none | TCP 443 to the peer's ingress (the `wan` container) | TCP 443 to the peer's ingress VIP |
+| TLS on the cross-site path | off | on, client certificates required | on, client certificates required |
+| Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
+| Tested | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
 
-The deployments use the **upstream Helm charts**, with values files from this
-repo only:
+Layout A exists because it is the OpenShift design: it needs no third
+location for the routers, only 443 between the clusters' ingresses. See
+[docs/OPENSHIFT.md](docs/OPENSHIFT.md) for why a passthrough Route works
+(and NodePort is not needed).
+
+All three use the **upstream Helm charts**, with values files from this repo:
 
 | Component  | Chart | Version |
 |------------|-------|---------|
 | Keycloak 26.8.2 | [`codecentric/keycloakx`](https://github.com/codecentric/helm-charts/tree/master/charts/keycloakx) | 7.4.0 |
 | Infinispan 16.0.16 | [`infinispan/infinispan-helm-charts`](https://github.com/infinispan/infinispan-helm-charts) (official) | 0.9.0 (git tag) |
-| GossipRouter (layout A only) | `charts/xsite-gossip-router` (in this repo: no upstream chart exists) | 0.1.0 |
+| GossipRouter (layout A, OpenShift) | `charts/xsite-gossip-router` (in this repo: no upstream chart exists) | 0.1.0 |
 
-The default (external) layout:
+## Diagrams
+
+### Lab: external layout (`LAYOUT=external`, the default)
+
+The routers sit in a third location that both sites can reach. Infinispan
+connects **out** to them, so no connection ever goes into either cluster.
 
 ```
                          http://localhost:18080
@@ -58,11 +67,74 @@ The default (external) layout:
      ✘ no route between site-a-net and site-b-net (isolated podman networks)
 ```
 
-In layout A, the GossipRouter box moves into each cluster (one per site),
-and the only link between the networks is TCP 443 to the peer's ingress.
-See the diagram in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#layout-a-gossiprouters-inside-the-clusters-layoutin-cluster).
+### Lab: layout A (`LAYOUT=in-cluster`)
 
-## Quick start
+Each site runs its own router, exposed through k3s's Traefik as an SNI
+passthrough route on 443 (the stand-in for an OpenShift Route). Infinispan
+connects to its **own** router through a Service, and to the **peer's**
+router through the peer's route. The only path between the sites is the
+`wan` container, which forwards TCP 443 to the peer's nodes and nothing
+else.
+
+```
+                              http://localhost:18080
+                                        │
+                              ┌─────────▼─────────┐
+                              │   HAProxy (LB)    │
+                              └───┬───────────┬───┘
+  ┌───────────────────────────────▼───┐   ┌───▼───────────────────────────────┐
+  │ k3s site-a                        │   │ k3s site-b                        │
+  │  Keycloak ×2                      │   │                      Keycloak ×2  │
+  │       │ Hot Rod                   │   │                   Hot Rod │       │
+  │  Infinispan ×2 ─── TLS ───┐       │   │       ┌─── TLS ─── Infinispan ×2  │
+  │       │                   ▼       │   │       ▼                   │       │
+  │       │         xsite-router      │   │  xsite-router             │       │
+  │       │         (GossipRouter)    │   │  (GossipRouter)           │       │
+  │       │                   ▲       │   │       ▲                   │       │
+  │       │         Traefik :443      │   │  Traefik :443             │       │
+  │       │         SNI passthrough   │   │  SNI passthrough          │       │
+  └───────┼───────────────────▲───────┘   └───────▲───────────────────┼───────┘
+          │ TLS to            │                   │         TLS to    │
+          │ site-b's route    │  ┌─────────────┐  │    site-a's route │
+          │                   └──┤     wan     ├──┘                   │
+          └─────────────────────►│ TCP 443 only│◄─────────────────────┘
+                                 └─────────────┘
+     PostgreSQL: shared by both sites, as in the external layout (not shown)
+     ✘ everything else between site-a-net and site-b-net is blocked
+```
+
+### OpenShift
+
+The same shape as layout A, with OpenShift's own pieces: a passthrough
+`Route` per router, a `Route` per cluster for the global Keycloak host name,
+and a global load balancer instead of the HAProxy container. The how-to is in
+[openshift/README.md](openshift/README.md).
+
+```
+                                     users
+                                       │  https://keycloak.example.com
+                           ┌───────────┴───────────┐  global load balancer (DNS or L7)
+                           │                       │  health: /health/ready per site
+  ┌─ OpenShift A (site-a) ─▼──────────┐   ┌────────▼─ OpenShift B (site-b) ───┐
+  │ Route keycloak (edge TLS)         │   │         Route keycloak (edge TLS) │
+  │  Keycloak ×2                      │   │                      Keycloak ×2  │
+  │       │ Hot Rod                   │   │                   Hot Rod │       │
+  │  Infinispan ×2 ─── TLS ───┐       │   │       ┌─── TLS ─── Infinispan ×2  │
+  │       │                   ▼       │   │       ▼                   │       │
+  │       │         xsite-router      │   │  xsite-router             │       │
+  │       │                   ▲       │   │       ▲                   │       │
+  │       │   Route xsite-router      │   │  Route xsite-router       │       │
+  │       │   passthrough :443        │   │  passthrough :443         │       │
+  └───────┼───────────────────▲───────┘   └───────▲───────────────────┼───────┘
+          │                   │                   │                   │
+          │                   └───────────────────┼───────────────────┘
+          └───────────────────────────────────────┘
+               TLS (client certificate) to the peer's route host, port 443:
+               the only traffic between the clusters
+                       Both clusters ──JDBC──► PostgreSQL (shared, HA)
+```
+
+## Quick start: the lab
 
 Requirements: podman 5 with a compose provider (`podman compose`), and a
 podman machine in rootful mode with about 4 CPUs, 10 GB RAM and 10 GB free
@@ -89,7 +161,10 @@ Other commands:
 ./lab.sh destroy    # remove everything, volumes included
 ```
 
-Layout A (in-cluster routers, SNI route on 443, mTLS):
+### Layout A in the lab
+
+In-cluster routers, an SNI passthrough route on 443, TLS with client
+certificates:
 
 ```sh
 LAYOUT=in-cluster ./lab.sh up        # also creates .certs/ (private CA, keytool)
@@ -98,7 +173,23 @@ LAYOUT=in-cluster ./lab.sh verify
 ```
 
 You can also put `LAYOUT=in-cluster` in `.env`. Switching layouts on a
-running lab is just `up` + `deploy` with the other value.
+running lab is just `up` + `deploy` with the other value. `verify` and
+`failover` check whichever layout is running.
+
+## Quick start: OpenShift
+
+Needs two OpenShift clusters that can reach each other's ingress on 443, a
+PostgreSQL that both can reach, and `oc` + `helm` on your workstation. The
+full guide (prerequisites, certificates, global load balancer, operations)
+is [openshift/README.md](openshift/README.md).
+
+```sh
+cp openshift/openshift.env.example openshift/openshift.env   # contexts, route hosts, passwords
+$EDITOR openshift/values/site-a/*.yaml openshift/values/site-b/*.yaml   # host names
+openshift/deploy.sh render     # optional: review the manifests (openshift/rendered/)
+openshift/deploy.sh            # deploy to both clusters
+openshift/deploy.sh status     # cross-site status per cache, pods, routes
+```
 
 ## Documentation
 
@@ -110,30 +201,34 @@ running lab is just `up` + `deploy` with the other value.
   procedures
 - [openshift/README.md](openshift/README.md): **deploying to two OpenShift
   clusters**, step by step, with values files and `openshift/deploy.sh`
-- [docs/OPENSHIFT.md](docs/OPENSHIFT.md): running layout A on two OpenShift
-  clusters. Route (SNI passthrough) vs NodePort, the values to change, SCCs,
-  NetworkPolicy, certificates
+- [docs/OPENSHIFT.md](docs/OPENSHIFT.md): the OpenShift design choices.
+  Route (SNI passthrough) vs NodePort vs LoadBalancer, SCCs, NetworkPolicy,
+  certificates, and the Operator alternative
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): known problems and
   how to fix them
 
 ## Repository layout
 
 ```
-compose.yaml                  infrastructure: 2 k3s sites, postgres, gossip routers, HAProxy, toolbox
-config/haproxy/haproxy.cfg    external load balancer
+lab.sh                        lab entry point (host): up, deploy, verify, status, failover, down, destroy
+compose.yaml                  lab infrastructure: 2 k3s sites, postgres, HAProxy, toolbox,
+                                external routers (profile "external"), wan (profile "in-cluster")
+config/haproxy/haproxy.cfg    lab load balancer
 config/wan/haproxy.cfg        layout A: the only path between the sites (TCP 443 to the peer's ingress)
-charts/xsite-gossip-router/   layout A: in-cluster GossipRouter + Route / IngressRouteTCP / NodePort / LoadBalancer
-values/layout-in-cluster/     layout A: Infinispan transport TLS realm + cert mounts
-values/
+charts/xsite-gossip-router/   in-cluster GossipRouter + Route / IngressRouteTCP / NodePort / LoadBalancer
+values/                       shared by the lab and OpenShift
   infinispan-common.yaml      official Infinispan chart: server config, JGroups RELAY2, Keycloak caches
-  keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery, NodePorts
-  site-a/, site-b/            the per-site differences (site names, backup site, addresses, router hosts)
-scripts/                      run in the toolbox (deploy, verify, status) or on the host (failover)
-lab.sh                        host entry point
+  keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery
+  site-a/, site-b/            per site: site names, backup site, lab addresses, lab router hosts
+  layout-in-cluster/          layout A: Infinispan transport TLS realm + cert mounts
+openshift/                    OpenShift: guide, deploy.sh, overlays on values/, NetworkPolicies
+scripts/                      lab scripts, run in the toolbox (deploy, verify, status) or on the host
+                                (failover); gen-xsite-certs.sh is also used for OpenShift
+docs/                         architecture, runbook, OpenShift design notes, troubleshooting
 ```
 
-> **Lab only.** In the external layout, TLS is off everywhere. In layout A,
-> TLS is on for the cross-site path and the Infinispan cluster, but still off
-> for Hot Rod and HTTP. The credentials are
+> **The lab is not production.** In the external layout, TLS is off
+> everywhere. In layout A, TLS is on for the cross-site path and the
+> Infinispan cluster, but still off for Hot Rod and HTTP. The credentials are
 > defaults, and PostgreSQL is a single container. See "Production gaps" in
-> docs/ARCHITECTURE.md.
+> docs/ARCHITECTURE.md, and "Before production" in openshift/README.md.
