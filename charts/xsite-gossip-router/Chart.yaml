@@ -1,0 +1,10 @@
+apiVersion: v2
+name: xsite-gossip-router
+description: >-
+  JGroups GossipRouter for Infinispan cross-site replication, run inside the
+  cluster and exposed to the peer site through an OpenShift passthrough Route
+  (SNI), a Traefik IngressRouteTCP (SNI), a NodePort or a LoadBalancer. TLS
+  with mandatory client certificates. Layout A of the Keycloak multi-site lab.
+type: application
+version: 0.1.0
+appVersion: "16.0.16"

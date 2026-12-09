@@ -13,6 +13,17 @@ that cannot reach each other**:
 - An **external HAProxy** load-balances users across all four k3s nodes, in
   both sites.
 
+The **target is OpenShift**; k3s is the local demo. There are two
+**layouts** for the cross-site link, chosen with `LAYOUT`:
+
+| | `LAYOUT=external` (default) | `LAYOUT=in-cluster` ("layout A") |
+|---|---|---|
+| GossipRouters | 2, in compose, outside both clusters | 1 per site, **inside** each cluster |
+| Exposure to the peer site | none needed (outbound only) | **SNI passthrough route on 443**: Traefik `IngressRouteTCP` in k3s, an OpenShift passthrough `Route` in production |
+| What crosses between sites | nothing | TCP 443 to the peer's ingress, and nothing else (the `wan` container) |
+| TLS on the cross-site path | off (lab) | **on**, with client certificates required |
+| OpenShift guidance | n/a | [docs/OPENSHIFT.md](docs/OPENSHIFT.md) |
+
 The deployments use the **upstream Helm charts**, with values files from this
 repo only:
 
@@ -20,6 +31,7 @@ repo only:
 |------------|-------|---------|
 | Keycloak 26.8.2 | [`codecentric/keycloakx`](https://github.com/codecentric/helm-charts/tree/master/charts/keycloakx) | 7.4.0 |
 | Infinispan 16.0.16 | [`infinispan/infinispan-helm-charts`](https://github.com/infinispan/infinispan-helm-charts) (official) | 0.9.0 (git tag) |
+| GossipRouter (layout A only) | `charts/xsite-gossip-router` (in this repo: no upstream chart exists) | 0.1.0 |
 
 ```
                          http://localhost:18080
@@ -71,6 +83,17 @@ Other commands:
 ./lab.sh destroy    # remove everything, volumes included
 ```
 
+Layout A (in-cluster routers, SNI route on 443, mTLS):
+
+```sh
+LAYOUT=in-cluster ./lab.sh up        # also creates .certs/ (private CA, keytool)
+LAYOUT=in-cluster ./lab.sh deploy
+LAYOUT=in-cluster ./lab.sh verify
+```
+
+You can also put `LAYOUT=in-cluster` in `.env`. Switching layouts on a
+running lab is just `up` + `deploy` with the other value.
+
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, and why each
@@ -79,6 +102,9 @@ Other commands:
 - [docs/RUNBOOK.md](docs/RUNBOOK.md): the full process step by step, with
   what each step does, how to check it, and the failover and recovery
   procedures
+- [docs/OPENSHIFT.md](docs/OPENSHIFT.md): running layout A on two OpenShift
+  clusters. Route (SNI passthrough) vs NodePort, the values to change, SCCs,
+  NetworkPolicy, certificates
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): known problems and
   how to fix them
 
@@ -87,14 +113,19 @@ Other commands:
 ```
 compose.yaml                  infrastructure: 2 k3s sites, postgres, gossip routers, HAProxy, toolbox
 config/haproxy/haproxy.cfg    external load balancer
+config/wan/haproxy.cfg        layout A: the only path between the sites (TCP 443 to the peer's ingress)
+charts/xsite-gossip-router/   layout A: in-cluster GossipRouter + Route / IngressRouteTCP / NodePort / LoadBalancer
+values/layout-in-cluster/     layout A: Infinispan transport TLS realm + cert mounts
 values/
   infinispan-common.yaml      official Infinispan chart: server config, JGroups RELAY2, Keycloak caches
   keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery, NodePorts
-  site-a/, site-b/            the per-site differences (site names, backup site, addresses)
+  site-a/, site-b/            the per-site differences (site names, backup site, addresses, router hosts)
 scripts/                      run in the toolbox (deploy, verify, status) or on the host (failover)
 lab.sh                        host entry point
 ```
 
-> **Lab only.** TLS is off (Hot Rod, JGroups and HTTP). The credentials are
+> **Lab only.** In the external layout, TLS is off everywhere. In layout A,
+> TLS is on for the cross-site path and the Infinispan cluster, but still off
+> for Hot Rod and HTTP. The credentials are
 > defaults, and PostgreSQL is a single container. See "Production gaps" in
 > docs/ARCHITECTURE.md.

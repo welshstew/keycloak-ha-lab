@@ -10,10 +10,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+[[ -f .env ]] && { set -a; source .env; set +a; }
+export LAYOUT=${LAYOUT:-external} COMPOSE_PROFILES=${LAYOUT:-external}
 COMPOSE=(podman compose)
-tb() { "${COMPOSE[@]}" exec -T toolbox "$@" 2>&1 | grep -v 'external compose provider' || return "${PIPESTATUS[0]}"; }
+tb() { "${COMPOSE[@]}" exec -T -e LAYOUT="$LAYOUT" toolbox "$@" 2>&1 | grep -v 'external compose provider' || return "${PIPESTATUS[0]}"; }
 say() { printf '\n\033[1;35m### %s\033[0m\n' "$*"; }
 
+echo "layout: $LAYOUT"
 say "1/4 Baseline"
 tb scripts/login-test.sh 4
 

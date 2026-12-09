@@ -1,0 +1,152 @@
+# Running layout A on two OpenShift clusters
+
+The target environment is **OpenShift**. The k3s lab is a local stand-in, and
+layout A (`LAYOUT=in-cluster`) mirrors the OpenShift design as closely as
+k3s allows. This document covers what changes on real OpenShift.
+
+## Can the cross-site link use an OpenShift Route, or must it be a NodePort?
+
+**A passthrough Route works, and it is the recommended option.** It is how
+the Infinispan Operator does cross-site replication on OpenShift. The Keycloak
+multi-site guide uses it too (`expose.type: Route`).
+
+How it works:
+
+1. Each cluster runs one GossipRouter pod, with TLS and **client
+   certificates required** (`-tls_client_auth need`).
+2. A `Route` with `tls.termination: passthrough` exposes it on the default
+   ingress controller, port 443, for example
+   `xsite-router-keycloak.apps.ocp-a.example.com`.
+3. The OpenShift router (HAProxy) reads the **SNI** from the TLS ClientHello
+   to pick the backend. It forwards the encrypted stream to the GossipRouter
+   pod without terminating TLS.
+4. Infinispan site masters connect to **both** routers. In each site:
+   `-Djgroups.tunnel.hosts=xsite-router.keycloak.svc.cluster.local[7900],xsite-router-keycloak.apps.<peer cluster>[443]`.
+   The local router is reached through its Service, and the peer's through
+   the peer's Route.
+5. The `transport` security realm on the cache container makes JGroups use
+   TLS for the TUNNEL connections (and for the local cluster), with the
+   transport certificate as the client certificate.
+
+Why it works. Both points are confirmed:
+
+- **The TUNNEL client sends SNI.** JGroups connects by host name, so the JDK
+  puts that name in the ClientHello. This was tested with an HAProxy doing SNI
+  passthrough routing, which is what the OpenShift router does. The proxy had
+  no default backend, so it only forwarded connections whose SNI matched. The
+  cross-site view formed, and data replicated.
+- **The Operator uses exactly this.** In
+  `pkg/reconcile/pipeline/infinispan/handler/configure/xsite.go`, when the
+  remote site has a Route, the Operator adds `<route host>[443]` to the
+  tunnel hosts. `provision/gossiprouter.go` starts the router with `-tls_*`
+  options and `-tls_client_auth need`.
+
+Two requirements follow from passthrough:
+
+| Requirement | Why |
+|---|---|
+| **TLS from client to router** | A Route can only carry HTTP, HTTPS, or TLS with SNI. Plain TCP cannot be routed. So TLS is mandatory, which you want anyway, because the bridge carries session data. |
+| **The router certificate covers the Route host** | The client connects to that name. `scripts/gen-xsite-certs.sh` puts the in-cluster Service names and the route host in the SANs. |
+
+### The options compared
+
+| Exposure | Works? | Needs | Notes |
+|---|---|---|---|
+| **Route, passthrough** (recommended) | ✅ | 443 from the peer cluster's egress to this cluster's ingress VIP; DNS for `*.apps` | No extra ports and no node exposure. Uses the existing ingress HA. Mandatory TLS + SNI. |
+| `LoadBalancer` Service | ✅ | A cloud LB or MetalLB; a firewall rule for the port | Stable address. Restrict it with `loadBalancerSourceRanges`. TLS strongly recommended (not mandatory). |
+| `NodePort` | ✅, with caveats | Peer reaches node IPs on 30000–32767 | There is no single stable address. Listing several node IPs makes TUNNEL treat them as different routers, so a member registers twice with the same one. Use one address (an external LB or VIP), or lose cross-site when that node is down. |
+| Service `externalIPs` | ✅, with caveats | Cluster admin must allow it (`network.config.openshift.io/cluster` → `spec.externalIP.policy`), plus routing of the IP to a node | Rarely worth it on OpenShift. |
+
+## Mapping the lab to OpenShift
+
+| Lab (k3s, podman) | OpenShift |
+|---|---|
+| k3s cluster per site | OpenShift cluster per site |
+| Traefik `IngressRouteTCP`, `HostSNI(...)`, `tls.passthrough` | `Route`, `tls.termination: passthrough` (chart: `expose.type: Route`) |
+| `wan` container (forwards only 443 to the peer's ingress) | Network path or firewall rule: peer cluster egress → this cluster's ingress VIP, TCP 443 |
+| Network alias `xsite-router-keycloak.apps.site-b.lab` | DNS: `*.apps.<cluster domain>` wildcard |
+| `.certs/` private CA (keytool) | cert-manager, or your PKI. **Both clusters must trust the same CA.** The OpenShift service CA is per cluster, so it cannot be used for the cross-site certificates. |
+| Keycloak NodePort + HAProxy | A Route per cluster with the **same global host name** (`keycloak.example.com`), plus a global load balancer (GSLB / F5 / Route 53 health checks) in front of both clusters' ingress |
+| PostgreSQL container | An HA database reachable from both clusters (for example synchronous replication across zones) |
+
+## Values to change on OpenShift
+
+### GossipRouter (`charts/xsite-gossip-router`)
+
+```yaml
+expose:
+  type: Route
+  host: xsite-router-keycloak.apps.ocp-a.example.com   # this cluster's route host
+  routeAnnotations:
+    haproxy.router.openshift.io/timeout-tunnel: 24h    # default in the chart
+```
+
+The chart sets no `runAsUser` or `fsGroup`, so it runs under the default
+`restricted-v2` SCC with a random UID. The Infinispan image supports that.
+
+### Infinispan (official chart)
+
+Keep `values/layout-in-cluster/infinispan.yaml`. Per site:
+
+```yaml
+deploy:
+  container:
+    extraJvmOpts: "-Djgroups.tunnel.hosts=xsite-router.keycloak.svc.cluster.local[7900],xsite-router-keycloak.apps.ocp-b.example.com[443]"
+```
+
+The chart is in the OpenShift Helm catalog and runs under `restricted-v2`.
+Keep `deploy.expose.type: ""`, because Keycloak is the only client and it is
+in the same namespace.
+
+### Keycloak (keycloakx)
+
+| Setting | Why |
+|---|---|
+| `podSecurityContext: {}` and `securityContext: {}` (or keep `runAsNonRoot: true` without `runAsUser`) | The chart defaults to `runAsUser: 1000` / `fsGroup: 1000`, which `restricted-v2` rejects because the UID is outside the namespace's range. |
+| `service.type: ClusterIP`, drop the `-management` NodePort Service | The Route replaces the NodePorts. |
+| `route.enabled: true`, `route.host: keycloak.example.com`, `route.tls.termination: reencrypt` (or `edge`) | The keycloakx chart has a Route template built in. Use the same host in both clusters. |
+| `KC_HOSTNAME=https://keycloak.example.com` | The public URL is the global LB. |
+| Health for the global LB | Expose `/health/ready` (management port 9000) through a separate Route, or have the GSLB check a page that only succeeds when the site is healthy. |
+
+### NetworkPolicy and egress
+
+- If the namespace has a default-deny policy, allow ingress to the router
+  pod from the ingress controller. Passthrough traffic comes from the router
+  pods:
+  ```yaml
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+  ```
+- Allow egress from the Infinispan pods to the peer's ingress VIP on 443,
+  and from Keycloak to the database. With an EgressFirewall, or behind a
+  corporate firewall that only allows known sources, use an `EgressIP` for
+  the namespace so the peer can allow-list one address.
+
+## Operational notes
+
+- **Router reloads.** The OpenShift router reloads HAProxy when routes
+  change. Old HAProxy processes keep their established connections, and the
+  default config does not cut them off. If a connection does drop, TUNNEL
+  reconnects by itself, which is a short interruption of the bridge. With an
+  aggressive `takeOffline` (the lab uses `minWait: 10000`), a long
+  interruption can take the peer site offline, and you then need the
+  bring-online + push-state procedure. In production, raise `minWait`, or
+  disable automatic take-offline and let monitoring decide, as the Keycloak
+  guide does.
+- **Dead-peer detection.** When a whole cluster disappears, no FIN or RST
+  reaches the surviving router through the WAN and ingress. The chart
+  therefore runs the router with `-expiry 30000 -reaper_interval 5000
+  -suspect true`. Connections that stop sending TUNNEL heartbeats (every
+  10 s) are closed, and the other members are told at once. The Operator does
+  the same.
+- **Supportability.** Red Hat supports and tests this setup with the
+  **Red Hat build of Keycloak Operator** and the **Data Grid Operator** (both
+  in OperatorHub). The Data Grid Operator creates the routers, Routes and TLS
+  wiring above from an `Infinispan` CR, and finds the peer either through a
+  remote-cluster service account token or a static
+  `infinispan+xsite://<route host>:443` URL. The Helm approach in this repo
+  produces the same runtime topology with plain charts. Use it when the
+  Operators are not an option, and accept that you own the configuration.

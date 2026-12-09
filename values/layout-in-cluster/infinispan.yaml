@@ -1,0 +1,68 @@
+# Layout A ("in-cluster routers"): goes on top of values/infinispan-common.yaml
+# and BEFORE the per-site values/<site>/infinispan-in-cluster.yaml.
+#
+# Each site runs its own GossipRouter (charts/xsite-gossip-router), exposed to
+# the peer site on 443 through an SNI passthrough route:
+#   OpenShift: a Route with tls.termination=passthrough
+#   k3s demo:  Traefik IngressRouteTCP with HostSNI + tls.passthrough
+# Site masters connect to BOTH routers: the local one via its ClusterIP
+# Service, the peer's via the peer's route host on 443.
+#
+# The passthrough route can only pick a backend from the TLS SNI, so the
+# TUNNEL connections MUST be TLS. The "transport" security realm below makes
+# the server's JGroups socket factory use TLS for the local cluster AND for
+# the TUNNEL connections to the routers (the Infinispan Operator does the
+# same). The routers require a client certificate (-tls_client_auth need).
+
+deploy:
+  volumes:
+    - name: xsite-tls
+      secret:
+        secretName: xsite-tls        # created by scripts/deploy.sh from .certs/
+  volumeMounts:
+    - name: xsite-tls
+      mountPath: /etc/xsite-tls
+      readOnly: true
+
+  infinispan:
+    cacheContainer:
+      transport:
+        # YAML spelling of the XML attribute server:security-realm. The
+        # attribute is in the server namespace, so the key must be the full
+        # namespace URI. "securityRealm" is rejected ("Unexpected attribute
+        # 'security-realm'"), and so is "server:securityRealm".
+        "urn:infinispan:server:16.0:security-realm": transport
+
+    server:
+      security:
+        # Helm replaces lists instead of merging them, so this repeats the
+        # chart's two default realms (default, metrics) and adds "transport".
+        securityRealms:
+          - name: default
+            propertiesRealm:
+              groupProperties:
+                path: groups.properties
+              groupsAttribute: Roles
+              userProperties:
+                path: users.properties
+          - name: metrics
+            propertiesRealm:
+              groupProperties:
+                path: metrics-groups.properties
+                relativeTo: infinispan.server.config.path
+              groupsAttribute: Roles
+              userProperties:
+                path: metrics-users.properties
+                relativeTo: infinispan.server.config.path
+          - name: transport
+            serverIdentities:
+              ssl:
+                keystore:
+                  path: /etc/xsite-tls/transport.p12
+                  # Lab password, matching scripts/gen-xsite-certs.sh. In
+                  # production, use a credential store or cert-manager output.
+                  password: changeit
+                  alias: transport
+                truststore:
+                  path: /etc/xsite-tls/truststore.p12
+                  password: changeit

@@ -2,6 +2,7 @@
 # Runs in the toolbox.
 set -uo pipefail
 source /work/scripts/lib.sh
+LAYOUT=${LAYOUT:-external}
 rc=0
 
 log "Pods"
@@ -17,6 +18,18 @@ for s in "${SITES[@]}"; do
     if echo "$st" | grep -q '"online"'; then ok "$s/$c -> $st"; else bad "$s/$c -> $st"; rc=1; fi
   done
 done
+
+if [[ "$LAYOUT" == in-cluster ]]; then
+  log "Layout A: TLS on the cross-site path"
+  for s in "${SITES[@]}"; do
+    l=$(k "$s" -n "$NS" logs deployment/xsite-router 2>/dev/null | grep -m1 'GossipRouter started')
+    if grep -q 'TLS' <<< "$l"; then ok "$s router: ${l}"; else bad "$s router not using TLS: ${l:-no start line}"; rc=1; fi
+    for p in infinispan-0 infinispan-1; do
+      l=$(k "$s" -n "$NS" logs "$p" -c infinispan 2>/dev/null | grep -m1 -o "ISPN080060: SSL Transport using realm.*")
+      if [[ -n "$l" ]]; then ok "$s/$p: $l"; else bad "$s/$p: transport TLS realm not active"; rc=1; fi
+    done
+  done
+fi
 
 log "Infinispan replication: write in site-a, read in site-b"
 key="verify-$(date +%s)"

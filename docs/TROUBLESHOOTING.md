@@ -73,6 +73,44 @@ member` messages naming pod IPs from the other site. Make sure the chart is
 not using `jdbc-ping`: `cache.stack: custom` and `KC_CACHE_STACK=kubernetes`
 must both be set (see ARCHITECTURE.md, "Keycloak").
 
+## Logins fail with HTTP 500: "ISPN028022: The declared indexed type 'keycloak.RootAuthenticationSessionEntity' is not known"
+
+**Cause.** Keycloak registers its protobuf schema with Infinispan when
+Keycloak starts. Infinispan keeps it in an internal replicated cache, which
+survives a *rolling* restart. If the whole Infinispan cluster of a site is
+replaced at once, the schema is lost and Keycloak's indexed caches
+(`authenticationSessions`, `loginFailures`) reject its requests. Ways this
+happens:
+
+- switching transport TLS on or off (for example changing `LAYOUT`). TLS and
+  plain nodes cannot form one cluster, so the new pods start a fresh one
+- deleting all Infinispan pods, or a full site restart where Keycloak comes
+  up before Infinispan
+
+**Fix.** Restart Keycloak in that site:
+`k <site> -n keycloak rollout restart statefulset/keycloak`.
+`scripts/deploy.sh` does this by itself when the Infinispan StatefulSet
+revision changes.
+
+## Layout A: cross-site view does not form
+
+```sh
+k site-a -n keycloak logs deploy/xsite-router          # "listening on 0.0.0.0:7900 (TLSv1.3...)", then "added ... to group xsite" from BOTH sites
+k site-a -n keycloak logs infinispan-0 | grep -E 'ISPN080060|RELAY2|XSITE|SSL'
+podman compose logs wan                                 # connections forwarded to the peer ingress?
+```
+
+- `deploy.sh` fails with `no matches for kind "IngressRouteTCP"`: k3s had not
+  finished installing Traefik. The script now waits for it. Run it again.
+- No `ISPN080060: SSL Transport using realm 'transport'`: the transport realm
+  is not applied. Check the key
+  `"urn:infinispan:server:16.0:security-realm"` (see ARCHITECTURE.md).
+- Handshake errors in the router log: the client certificate is not signed by
+  the CA in the router's truststore. Regenerate with `rm -rf .certs` and run
+  `./lab.sh up` and `./lab.sh deploy` again.
+- The peer route host does not resolve from a pod: the `wan` container is not
+  running (`LAYOUT` not set to `in-cluster` for `./lab.sh up`).
+
 ## Infinispan REST returns 403 "BASIC is not supported"
 
 The default realm uses DIGEST. Use `curl --digest -u user:pass`.

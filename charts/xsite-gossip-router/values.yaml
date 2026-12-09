@@ -1,0 +1,62 @@
+# Same image as the Infinispan servers: it contains org.jgroups.stack.GossipRouter.
+image:
+  repository: quay.io/infinispan/server
+  tag: "16.0.16"
+  pullPolicy: IfNotPresent
+
+# ONE router per release. Routers do not share state: two replicas behind
+# one Service would split members between them and drop messages. For more
+# routers, install more releases and list each one in jgroups.tunnel.hosts.
+port: 7900
+
+# Dead-peer detection. When a whole site disappears, nobody closes its TCP
+# connections (no FIN/RST through the WAN, the ingress and NAT). TUNNEL
+# clients send a heartbeat every 10 s (jgroups.tunnel.heartbeat.interval),
+# so the router closes any connection that has been silent for `expiry` ms
+# and, with `suspect`, tells the other members right away. The Infinispan
+# Operator sets the same options.
+expiry: 30000
+reaperInterval: 5000
+suspect: true
+
+tls:
+  # Secret with the router keystore, the truststore and their password.
+  secretName: xsite-tls
+  keystoreKey: router.p12          # key in the Secret
+  keystoreAlias: router
+  truststoreKey: truststore.p12
+  passwordKey: password
+  protocol: TLSv1.3
+  # need = every client (Infinispan site master) must present a certificate
+  # signed by the truststore CA. Without it, anyone who can reach the Route
+  # can join the cross-site cluster.
+  clientAuth: need
+
+expose:
+  # Route           OpenShift: passthrough Route on the default router (443, SNI)
+  # IngressRouteTCP Traefik (k3s): HostSNI passthrough on the websecure entrypoint (443)
+  # NodePort        <node-ip>:<nodePort>, no SNI needed
+  # LoadBalancer    <lb-ip>:<port>
+  # none            ClusterIP only (the local site still uses it)
+  type: Route
+  # Route / IngressRouteTCP: the SNI host name the peer site connects to.
+  # It must be in the router certificate's SANs and resolve to this
+  # cluster's ingress from the peer site.
+  host: ""
+  nodePort: 30790
+  # OpenShift router: long-lived connections. TUNNEL heartbeats keep them busy,
+  # but raise the router's idle timeout so short quiet periods are fine.
+  routeAnnotations:
+    haproxy.router.openshift.io/timeout-tunnel: 24h
+  # IngressRouteTCP entrypoint (k3s Traefik: websecure = 443)
+  entryPoint: websecure
+  loadBalancerSourceRanges: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    memory: 256Mi
+
+javaOpts: "-Xmx128m -Djava.net.preferIPv4Stack=true"

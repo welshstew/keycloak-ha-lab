@@ -10,6 +10,7 @@ step by hand.
 - [3. Deploy Keycloak](#3-deploy-keycloak-site-a-first-then-site-b)
 - [4. Verify](#4-verify-labsh-verify)
 - [5. Failover drill](#5-failover-drill-labsh-failover)
+- [5b. Layout A (in-cluster routers)](#5b-layout-a-in-cluster-routers-layoutin-cluster)
 - [6. Day-2 operations](#6-day-2-operations)
 - [7. Tear down](#7-tear-down)
 
@@ -242,6 +243,59 @@ To take a site out cleanly, without errors for users:
 4. Bring it back: `action=bring-online`, then `action=start-push-state`, then
    `state ready` in HAProxy.
 
+## 5b. Layout A (in-cluster routers, `LAYOUT=in-cluster`)
+
+The OpenShift-shaped variant: see ARCHITECTURE.md ("Layout A") and
+OPENSHIFT.md.
+
+```sh
+LAYOUT=in-cluster ./lab.sh up       # + scripts/gen-xsite-certs.sh, starts `wan`, removes the external routers
+LAYOUT=in-cluster ./lab.sh deploy   # + TLS Secret, xsite-router chart, Infinispan TLS overlay
+LAYOUT=in-cluster ./lab.sh verify
+LAYOUT=in-cluster ./lab.sh failover
+```
+
+What `deploy` adds, per site:
+
+1. Waits for k3s's bundled **Traefik** (the stand-in for the OpenShift
+   router) to be rolled out. k3s installs it through HelmChart jobs after
+   start-up.
+2. Secret `xsite-tls`: `router.p12`, `transport.p12`, `truststore.p12` (from
+   `.certs/`) and `password`.
+3. `helm upgrade --install xsite-router charts/xsite-gossip-router -f values/<site>/gossip-router.yaml`.
+   This creates the router Deployment (1 replica, TLS, client auth
+   required), a ClusterIP Service on 7900, and an `IngressRouteTCP`
+   `HostSNI(xsite-router-keycloak.apps.<site>.lab)` with TLS passthrough.
+   On OpenShift, `expose.type: Route` creates a passthrough Route instead.
+4. Infinispan with two extra values files:
+   `values/layout-in-cluster/infinispan.yaml` (transport TLS realm, cert
+   mount) and `values/<site>/infinispan-in-cluster.yaml` (tunnel hosts: the
+   local Service and the peer's route host on 443).
+5. If the Infinispan revision changed, Keycloak in that site restarts, so it
+   registers its protobuf schema again (see TROUBLESHOOTING.md).
+
+**Check:**
+
+```
+==> site-a: network reachability from a pod [layout: in-cluster]
+  ✔ open    site-b route host (WAN path -> site-b ingress) (xsite-router-keycloak.apps.site-b.lab:443)
+  ✔ blocked site-b server node :443 directly (10.10.2.100:443)
+  ✔ blocked site-b API server (10.10.2.100:6443)
+==> Layout A: TLS on the cross-site path
+  ✔ site-a router: GossipRouter started in 1418 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  ✔ site-a/infinispan-0: ISPN080060: SSL Transport using realm 'transport'
+```
+
+Measured: all checks pass; 10/10 logins spanning both sites. After losing
+site-a, logins worked again in **33 s**: routers close silent connections
+after 30 s (`-expiry`), then `takeOffline` waits 10 s. Recovery: 6/6 logins
+across both sites.
+
+Switching back: `LAYOUT=external ./lab.sh up && LAYOUT=external ./lab.sh deploy`.
+This removes the `wan` container and the in-cluster routers, starts the
+external routers again, and deploys Infinispan without TLS. Because
+Infinispan is replaced as a whole, Keycloak restarts.
+
 ## 6. Day-2 operations
 
 | Task | How |
@@ -271,7 +325,7 @@ To take a site out cleanly, without errors for users:
 | Isolation | each site reaches postgres and both routers; the other site's API server, nodes and NodePorts are blocked |
 | Logins through the LB | 10/10; all 10 spanned both sites |
 | Site-a lost, time to detect | GossipRouters drop site-a's members within 1 s; site-b's Infinispan logs `site(s) leaving: site-a` 1 s later; HAProxy marks site-a DOWN after about 6 s |
-| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000` |
+| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s** |
 | During the outage | 5/5 logins served by site-b alone |
 | Recovery | `bring-online` + `start-push-state` both HTTP 200; then 6/6 logins across both sites |
 

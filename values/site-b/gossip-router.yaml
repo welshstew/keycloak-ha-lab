@@ -1,0 +1,6 @@
+# Site B, layout A: the in-cluster GossipRouter (charts/xsite-gossip-router).
+expose:
+  # k3s demo: Traefik SNI passthrough. On OpenShift: type: Route (same host
+  # pattern: <route>-<namespace>.apps.<cluster domain>).
+  type: IngressRouteTCP
+  host: xsite-router-keycloak.apps.site-b.lab
