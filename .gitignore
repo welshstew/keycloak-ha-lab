@@ -3,3 +3,8 @@
 # local overrides
 .env
 .certs/
+
+# OpenShift deployment: local settings and certificates
+openshift/openshift.env
+openshift/.certs/
+openshift/rendered/

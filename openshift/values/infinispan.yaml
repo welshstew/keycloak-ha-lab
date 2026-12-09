@@ -1,0 +1,69 @@
+# OpenShift: cross-site TLS for the official Infinispan chart, shared by both
+# sites. The same design as the lab's values/layout-in-cluster/infinispan.yaml,
+# but the keystore password comes from the xsite-tls Secret instead of being
+# written here.
+#
+# Why TLS is required: the peer's router is reached through a passthrough
+# Route, and the OpenShift router can only pick the backend from the TLS SNI.
+# The "transport" realm makes Infinispan's JGroups use TLS for the local
+# cluster AND for the TUNNEL connections to both routers, presenting
+# transport.p12 as the client certificate (the routers require one).
+
+deploy:
+  container:
+    env:
+      # Read by ${env.XSITE_TLS_PASSWORD} below (Infinispan expands
+      # ${env.*} in its server configuration).
+      - name: XSITE_TLS_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: xsite-tls
+            key: password
+
+  volumes:
+    - name: xsite-tls
+      secret:
+        secretName: xsite-tls
+  volumeMounts:
+    - name: xsite-tls
+      mountPath: /etc/xsite-tls
+      readOnly: true
+
+  infinispan:
+    cacheContainer:
+      transport:
+        # YAML spelling of the XML attribute server:security-realm: the key
+        # must be the full namespace URI (shorter spellings are rejected).
+        "urn:infinispan:server:16.0:security-realm": transport
+
+    server:
+      security:
+        # Helm replaces lists, so repeat the chart's default realms (default,
+        # metrics) and add "transport".
+        securityRealms:
+          - name: default
+            propertiesRealm:
+              groupProperties:
+                path: groups.properties
+              groupsAttribute: Roles
+              userProperties:
+                path: users.properties
+          - name: metrics
+            propertiesRealm:
+              groupProperties:
+                path: metrics-groups.properties
+                relativeTo: infinispan.server.config.path
+              groupsAttribute: Roles
+              userProperties:
+                path: metrics-users.properties
+                relativeTo: infinispan.server.config.path
+          - name: transport
+            serverIdentities:
+              ssl:
+                keystore:
+                  path: /etc/xsite-tls/transport.p12
+                  password: "${env.XSITE_TLS_PASSWORD}"
+                  alias: transport
+                truststore:
+                  path: /etc/xsite-tls/truststore.p12
+                  password: "${env.XSITE_TLS_PASSWORD}"

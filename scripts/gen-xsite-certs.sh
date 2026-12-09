@@ -9,26 +9,40 @@
 #   .certs/transport-site-X.p12   Infinispan transport identity for site X
 #                                 (client cert to the routers + local cluster TLS)
 #
-# On OpenShift, use your own CA, cert-manager or the service-CA instead. The
-# router certificate must cover the Route host, since the client connects to
-# that name.
+# The router certificate must cover the route host, since the client
+# connects to that name. On OpenShift, both clusters must trust the same CA,
+# so the per-cluster service CA cannot be used: use this script, your PKI or
+# cert-manager (see openshift/README.md).
 #
-# Usage: scripts/gen-xsite-certs.sh   (idempotent; delete .certs/ to rotate)
+# Usage: scripts/gen-xsite-certs.sh   (idempotent; delete the output dir to rotate)
+#
+# Environment (all optional; defaults are the k3s lab's):
+#   CERTS_DIR                  output directory              (.certs)
+#   XSITE_ROUTE_HOST_SITE_A    site-a router's route host    (xsite-router-keycloak.apps.site-a.lab)
+#   XSITE_ROUTE_HOST_SITE_B    site-b router's route host    (xsite-router-keycloak.apps.site-b.lab)
+#   XSITE_TLS_PASSWORD         keystore password             (changeit)
+#   CONTAINER_ENGINE           podman or docker              (podman)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[[ -f .env ]] && set -a && source .env && set +a
+# The lab's .env (if any) only applies to the lab's default output dir.
+[[ -z "${CERTS_DIR:-}" && -f .env ]] && set -a && source .env && set +a
+CERTS_DIR=${CERTS_DIR:-.certs}
 PASS=${XSITE_TLS_PASSWORD:-changeit}
-APPS_DOMAIN=${APPS_DOMAIN_SUFFIX:-lab}       # route host: xsite-router-keycloak.apps.<site>.<suffix>
 NS=keycloak
+HOST_A=${XSITE_ROUTE_HOST_SITE_A:-xsite-router-$NS.apps.site-a.lab}
+HOST_B=${XSITE_ROUTE_HOST_SITE_B:-xsite-router-$NS.apps.site-b.lab}
 IMAGE=${INFINISPAN_IMAGE:-quay.io/infinispan/server:16.0.16}
+ENGINE=${CONTAINER_ENGINE:-podman}
 
-if [[ -f .certs/truststore.p12 ]]; then
-  echo "==> .certs/ already exists (delete it to regenerate)"; exit 0
+if [[ -f "$CERTS_DIR/truststore.p12" ]]; then
+  echo "==> $CERTS_DIR/ already exists (delete it to regenerate)"; exit 0
 fi
-mkdir -p .certs
+mkdir -p "$CERTS_DIR"
+CERTS_ABS=$(cd "$CERTS_DIR" && pwd)
 
-podman run --rm -i --user 0 -v "$PWD/.certs:/certs:Z" -e PASS="$PASS" -e NS="$NS" -e APPS="$APPS_DOMAIN" \
+"$ENGINE" run --rm -i --user 0 -v "$CERTS_ABS:/certs:Z" -e PASS="$PASS" -e NS="$NS" \
+  -e HOST_site_a="$HOST_A" -e HOST_site_b="$HOST_B" \
   --entrypoint /bin/bash "$IMAGE" -s <<'EOS'
 set -euo pipefail
 KT=/usr/lib/jvm/default-java/bin/keytool
@@ -54,11 +68,12 @@ issue() {   # issue <keystore-name> <alias> <CN> <SAN list>
 }
 
 for s in site-a site-b; do
+  host_var="HOST_${s//-/_}"
   issue "router-$s" router "xsite-router.$s" \
-    "dns:xsite-router,dns:xsite-router.$NS.svc,dns:xsite-router.$NS.svc.cluster.local,dns:xsite-router-$NS.apps.$s.$APPS"
+    "dns:xsite-router,dns:xsite-router.$NS.svc,dns:xsite-router.$NS.svc.cluster.local,dns:${!host_var}"
   issue "transport-$s" transport "infinispan.$s" \
     "dns:infinispan.$NS.svc.cluster.local,dns:*.infinispan-ping.$NS.svc.cluster.local"
 done
 chmod 644 /certs/*
 EOS
-ls -1 .certs
+ls -1 "$CERTS_DIR"

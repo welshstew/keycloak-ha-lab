@@ -1,0 +1,83 @@
+# Optional: lock the keycloak namespace down to what this design needs.
+# Apply in BOTH clusters:  oc -n keycloak apply -f openshift/manifests/networkpolicy.yaml
+# (openshift/deploy.sh does it when APPLY_NETWORK_POLICIES=true.)
+#
+# Ingress only. Egress (to the peer's ingress on 443, to PostgreSQL, to DNS)
+# is not restricted here; with an EgressFirewall, allow those destinations.
+---
+# 1. Deny all ingress that the policies below do not allow.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# 2. Pods in this namespace talk to each other: Keycloak -> Infinispan Hot
+#    Rod (11222), Keycloak <-> Keycloak JGroups (7800), Infinispan <->
+#    Infinispan JGroups, Infinispan -> the local GossipRouter (7900).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# 3. The OpenShift router -> the GossipRouter (the peer site's site masters
+#    arrive through the passthrough Route).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-xsite-router
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: xsite-gossip-router
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+      ports:
+        - port: 7900
+---
+# 4. The OpenShift router -> Keycloak (the global Route on 8080, the health
+#    Route on the management port 9000).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloakx
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+      ports:
+        - port: 8080
+        - port: 9000
+---
+# 5. Cluster monitoring (user workload monitoring) -> metrics. Remove if you
+#    do not scrape Keycloak or Infinispan.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-monitoring
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              network.openshift.io/policy-group: monitoring

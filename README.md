@@ -102,6 +102,8 @@ running lab is just `up` + `deploy` with the other value.
 - [docs/RUNBOOK.md](docs/RUNBOOK.md): the full process step by step, with
   what each step does, how to check it, and the failover and recovery
   procedures
+- [openshift/README.md](openshift/README.md): **deploying to two OpenShift
+  clusters**, step by step, with values files and `openshift/deploy.sh`
 - [docs/OPENSHIFT.md](docs/OPENSHIFT.md): running layout A on two OpenShift
   clusters. Route (SNI passthrough) vs NodePort, the values to change, SCCs,
   NetworkPolicy, certificates

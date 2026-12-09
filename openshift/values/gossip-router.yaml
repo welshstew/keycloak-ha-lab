@@ -1,0 +1,17 @@
+# OpenShift: values for charts/xsite-gossip-router, shared by both sites.
+# Each site adds openshift/values/<site>/gossip-router.yaml (the route host).
+expose:
+  # Passthrough Route on the default ingress controller (port 443). The
+  # OpenShift router picks the backend from the TLS SNI and forwards the
+  # still-encrypted stream; the GossipRouter terminates TLS itself and
+  # requires a client certificate.
+  type: Route
+  routeAnnotations:
+    # TUNNEL connections are long-lived. Heartbeats every 10 s keep them
+    # busy, but give the router's idle timeout plenty of room.
+    haproxy.router.openshift.io/timeout-tunnel: 24h
+
+tls:
+  # Secret created by openshift/deploy.sh (or by you, see README):
+  # router.p12, transport.p12, truststore.p12, password
+  secretName: xsite-tls

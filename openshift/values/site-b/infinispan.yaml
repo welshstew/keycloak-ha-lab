@@ -1,0 +1,11 @@
+# site-b: Infinispan on OpenShift. Goes on top of
+#   values/infinispan-common.yaml       (caches, RELAY2 stack)
+#   values/site-b/infinispan.yaml       (site name, backups to site-a)
+#   openshift/values/infinispan.yaml    (cross-site TLS)
+deploy:
+  container:
+    # The site masters connect to BOTH GossipRouters:
+    #   1. this site's router, through its ClusterIP Service
+    #   2. site-a's router, through site-a's passthrough Route on 443
+    # (replaces the lab's router addresses from values/site-b/infinispan.yaml)
+    extraJvmOpts: "-Djgroups.tunnel.hosts=xsite-router.keycloak.svc.cluster.local[7900],xsite-router-keycloak.apps.ocp-a.example.com[443]"

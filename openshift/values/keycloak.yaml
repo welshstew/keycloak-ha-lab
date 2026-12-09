@@ -1,0 +1,92 @@
+# OpenShift: overlay for codecentric/keycloakx, shared by both sites. Goes on
+# top of values/keycloak-common.yaml and values/<site>/keycloak.yaml; the
+# per-site openshift/values/<site>/keycloak.yaml goes last.
+
+# restricted-v2 SCC: the pod gets a UID from the namespace's range, so the
+# chart's fixed runAsUser/fsGroup (1000) must go. Helm merges maps, so `{}`
+# would keep the chart defaults: set the keys to null to delete them.
+podSecurityContext:
+  fsGroup: null
+securityContext:
+  runAsUser: null
+  runAsNonRoot: true
+
+# The Routes replace the lab's NodePorts.
+service:
+  type: ClusterIP
+  httpNodePort: null
+
+# Not the chart's own Route (route.enabled): it cannot carry a certificate,
+# and the global host name is not covered by the ingress controller's
+# default *.apps certificate. extraManifests replaces the lab's NodePort
+# management Service with two Routes:
+#   keycloak         the global host (openshift.route.host), edge TLS
+#   keycloak-health  /health on the management port (9000), on this
+#                    cluster's own *.apps host, for the global LB's checks
+route:
+  enabled: false
+extraManifests:
+  - |
+    apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: {{ include "keycloak.fullname" . }}
+      labels:
+        {{- include "keycloak.labels" . | nindent 4 }}
+    spec:
+      host: {{ required "openshift.route.host is required" .Values.openshift.route.host | quote }}
+      to:
+        kind: Service
+        name: {{ include "keycloak.fullname" . }}-http
+      port:
+        targetPort: http
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+        {{- with .Values.openshift.route.tls }}
+        {{- if .certificate }}
+        certificate: |
+          {{- .certificate | nindent 10 }}
+        key: |
+          {{- .key | nindent 10 }}
+        {{- end }}
+        {{- if .caCertificate }}
+        caCertificate: |
+          {{- .caCertificate | nindent 10 }}
+        {{- end }}
+        {{- end }}
+  - |
+    apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: {{ include "keycloak.fullname" . }}-health
+      labels:
+        {{- include "keycloak.labels" . | nindent 4 }}
+    spec:
+      {{- with .Values.openshift.healthRoute.host }}
+      host: {{ . | quote }}
+      {{- end }}
+      path: /health
+      to:
+        kind: Service
+        name: {{ include "keycloak.fullname" . }}-http
+      port:
+        targetPort: http-internal
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+openshift:
+  route:
+    host: ""            # per site: the global host name, e.g. keycloak.example.com
+    tls:
+      # PEM certificate and key for the global host name. Leave empty if
+      # the ingress controller's default certificate already covers it.
+      # Pass them at install time (--set-file), do not commit them:
+      #   --set-file openshift.route.tls.certificate=keycloak.crt
+      #   --set-file openshift.route.tls.key=keycloak.key
+      certificate: ""
+      key: ""
+      caCertificate: ""
+  healthRoute:
+    host: ""            # empty: OpenShift generates keycloak-health-<ns>.<apps domain>
