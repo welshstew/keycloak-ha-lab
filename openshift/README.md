@@ -339,6 +339,8 @@ The values are the lab's, with the OpenShift changes on top. Review these:
   `manifests/layout-operator/` is the starting point. For what changes on
   OpenShift (`expose.type: Route`, catalogs, TLS for Keycloak), see
   docs/OPENSHIFT.md, "With the operators instead of Helm".
+- **What the lab has and has not tested** for this design: docs/FINDINGS.md
+  ("Not tested yet" lists what still needs a real OpenShift pair).
 - **Or no external Infinispan at all**: if both clusters are in one region
   with a synchronously replicated database, Keycloak's multi-cluster v2
   design is much simpler. See docs/OPENSHIFT.md, "An alternative to consider".

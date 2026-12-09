@@ -23,7 +23,7 @@ clusters in podman, as a local demo. There are four ways to run it:
 | Traffic between the sites | none | TCP 443 to the peer's ingress (the `wan` container) | the same as layout A | TCP 443 to the peer's ingress VIP |
 | TLS on the cross-site path | off | on, client certificates required | on, client certificates required | on, client certificates required |
 | Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
-| Tested | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | full: isolation, logins, failover (31 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
+| Tested ([details](docs/FINDINGS.md#test-results)) | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | full: isolation, logins, failover (31 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
 
 Layout A exists because it is the OpenShift design: it needs no third
 location for the routers, only 443 between the clusters' ingresses. See
@@ -245,9 +245,12 @@ openshift/deploy.sh status     # cross-site status per cache, pods, routes
 
 ## Documentation
 
+- [docs/FINDINGS.md](docs/FINDINGS.md): **what the lab has shown**. Test
+  results per layout, the findings (each with how it was checked and where it
+  is applied), corrections, research results, and what is not tested yet
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, and why each
-  decision was made (isolation, GossipRouters, cache configuration, discovery,
-  chart choices)
+  decision was made (isolation, GossipRouters, the operator layout, cache
+  configuration, chart choices)
 - [docs/RUNBOOK.md](docs/RUNBOOK.md): the full process step by step, with
   what each step does, how to check it, and the failover and recovery
   procedures
@@ -255,7 +258,8 @@ openshift/deploy.sh status     # cross-site status per cache, pods, routes
   clusters**, step by step, with values files and `openshift/deploy.sh`
 - [docs/OPENSHIFT.md](docs/OPENSHIFT.md): the OpenShift design choices.
   Route (SNI passthrough) vs NodePort vs LoadBalancer, SCCs, NetworkPolicy,
-  certificates, and the Operator alternative
+  certificates, the operators on OpenShift, and Keycloak's multi-cluster v2
+  design (no external Infinispan)
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): known problems and
   how to fix them
 
@@ -271,13 +275,13 @@ charts/xsite-gossip-router/   in-cluster GossipRouter + Route / IngressRouteTCP 
 manifests/layout-operator/    LAYOUT=operator: OLM Subscription, Infinispan + Cache, Keycloak resources (rendered per site)
 values/                       shared by the lab and OpenShift
   infinispan-common.yaml      official Infinispan chart: server config, JGroups RELAY2, Keycloak caches
-  keycloak-common.yaml        keycloakx chart: multi-site options, site-local discovery
+  keycloak-common.yaml        keycloakx chart: multi-site options (JGroups is off in multi-site)
   site-a/, site-b/            per site: site names, backup site, lab addresses, lab router hosts
   layout-in-cluster/          layout A: Infinispan transport TLS realm + cert mounts
 openshift/                    OpenShift: guide, deploy.sh, overlays on values/, NetworkPolicies
 scripts/                      lab scripts, run in the toolbox (deploy, verify, status) or on the host
                                 (failover); gen-xsite-certs.sh is also used for OpenShift
-docs/                         architecture, runbook, OpenShift design notes, troubleshooting
+docs/                         findings and results, architecture, runbook, OpenShift design notes, troubleshooting
 ```
 
 > **The lab is not production.** In the external layout, TLS is off

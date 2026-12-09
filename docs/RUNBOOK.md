@@ -385,6 +385,8 @@ Inspect: `k site-a -n keycloak get infinispan,cache,keycloak`,
 
 ## Measured results (this lab, Apple-silicon Mac, podman machine 4 CPU / 11 GB)
 
+All layouts side by side, and what each result means: [FINDINGS.md](FINDINGS.md).
+
 | Step | Result |
 |---|---|
 | `./lab.sh up` | both clusters Ready in about 30 s (images cached) |
