@@ -70,7 +70,7 @@ issue() {   # issue <keystore-name> <alias> <CN> <SAN list>
 for s in site-a site-b; do
   host_var="HOST_${s//-/_}"
   issue "router-$s" router "xsite-router.$s" \
-    "dns:xsite-router,dns:xsite-router.$NS.svc,dns:xsite-router.$NS.svc.cluster.local,dns:${!host_var}"
+    "dns:xsite-router,dns:xsite-router.$NS.svc,dns:xsite-router.$NS.svc.cluster.local,dns:infinispan-site,dns:infinispan-site.$NS.svc,dns:infinispan-site.$NS.svc.cluster.local,dns:${!host_var}"
   issue "transport-$s" transport "infinispan.$s" \
     "dns:infinispan.$NS.svc.cluster.local,dns:*.infinispan-ping.$NS.svc.cluster.local"
 done

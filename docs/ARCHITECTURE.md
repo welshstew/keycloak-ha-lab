@@ -209,6 +209,57 @@ See [OPENSHIFT.md](OPENSHIFT.md) for the OpenShift details: Route vs
 NodePort vs LoadBalancer, SCCs, NetworkPolicy, and what the Data Grid
 Operator would do instead.
 
+## LAYOUT=operator: the same shape, managed by the upstream operators
+
+Layout A built with Helm charts and this repo's router chart. `LAYOUT=operator`
+builds **the same runtime topology** with the open-source upstreams of the
+operators Red Hat supports on OpenShift:
+
+| Upstream (used here) | Red Hat build (OpenShift) | Installed in the lab by |
+|---|---|---|
+| Infinispan Operator 2.5.19 | Data Grid Operator | OLM (`olm.yaml` v0.46.0), Subscription to the OperatorHub.io catalog, `installPlanApproval: Manual`, pinned `startingCSV` |
+| Keycloak Operator 26.8.2 | Red Hat build of Keycloak Operator | The release's plain manifests (4 CRDs + `kubernetes.yml`), watching the `keycloak` namespace |
+
+Per site (`manifests/layout-operator/`, rendered by `scripts/deploy-operator.sh`):
+
+- **`Infinispan`** (`infinispan.org/v1`): 2 servers, version 16.0.16, and
+  `service.sites`:
+  - `local.discovery.launchGossipRouter: true`. The operator runs the router
+    (Deployment `infinispan-router`, Service `infinispan-site:7900`), with
+    `suspectEvents` and heartbeats 10 s / 30 s: the same dead-peer detection
+    as the router chart.
+  - `local.encryption`: TLSv1.3. The transport, router and trust stores all
+    come from the `xsite-tls` Secret that layout A uses. The router is
+    started with `-tls_client_auth need`.
+  - `local.expose.type: ClusterIP`, and `locations[0].url:
+    infinispan+xsite://xsite-router-keycloak.apps.<peer>.lab:443`. A static
+    URL: the operator never needs the peer's API server. The operator points
+    the site masters at `infinispan-site:7900` and at the peer's host on 443.
+- **`IngressRouteTCP`** (Traefik, SNI passthrough → `infinispan-site:7900`).
+  This is the one object the operator would create itself on OpenShift
+  (`expose.type: Route`). The operator has no Ingress or Traefik option.
+- **4 × `Cache`** (`infinispan.org/v2alpha1`; newer operators also serve
+  `v2beta1`, which the Keycloak guide uses): the same settings as the Helm
+  values, including `takeOffline`.
+- **`Keycloak`** (`k8s.keycloak.org/v2beta1`): 2 instances, `multi-site`,
+  `cache-remote-*` in `additionalOptions`, `cache-remote-backup-sites`, the
+  DB and the bootstrap admin from Secrets, `http.httpEnabled` (TLS ends at the
+  LB), `proxy.headers: xforwarded`. Ingress and the operator's
+  NetworkPolicy are off. A NodePort Service `keycloak-lb` (30080/30090)
+  keeps the lab's HAProxy unchanged.
+
+Differences from layout A worth knowing:
+
+- The operator encrypts only the **cross-site** path (site masters and
+  routers). Layout A's `transport` realm also encrypts the local Infinispan
+  cluster.
+- `Infinispan` and `Cache` resources are the interface. Server settings the
+  CR does not model need `spec.configMapName` (a custom server config).
+- The operators create objects with the same names as the Helm layouts
+  (`infinispan`, `keycloak`). `deploy.sh` and `deploy-operator.sh` remove the
+  other layout's workloads first. OLM and the operators stay installed, idle,
+  after switching back.
+
 ## Keycloak
 
 All settings are in `values/keycloak-common.yaml`, plus a small file per site.
@@ -220,7 +271,7 @@ All settings are in `values/keycloak-common.yaml`, plus a small file per site.
 | `KC_CACHE_REMOTE_USERNAME/PASSWORD` | Hot Rod credentials, from Secret `keycloak-secrets`. |
 | `KC_CACHE_REMOTE_TLS_ENABLED=false` | Lab only. The default is `true`. |
 | `KC_CACHE_REMOTE_BACKUP_SITES=<peer>` | Tells Keycloak which site the external Infinispan backs up to. |
-| `cache.stack: custom` + `KC_CACHE_STACK=kubernetes` + `-Djgroups.dns.query=keycloak-headless…` | **Important.** Keycloak still forms an embedded cluster for its local caches (realms, users, keys). The default stack, `jdbc-ping`, finds peers through the **database**. The database is shared, so pods in site-a would find the IPs of pods in site-b, which they cannot reach (and whose IPs may even exist in site-a too). DNS_PING on the site-local headless Service keeps each embedded cluster inside its site. The `kubernetes` stack is marked deprecated in 26.x but still works. Watch it on upgrades. |
+| `cache.stack: custom`, no `KC_CACHE_STACK` | With `multi-site`, Keycloak 26.8 **turns JGroups off**: its embedded caches (realms, users, keys) are local to each pod, and everything that must be shared lives in the external Infinispan. Invalidations go through the replicated `work` cache. So there is no embedded cluster, no discovery to configure, and the shared database (the default `jdbc-ping` stack) cannot pull pods of the two sites into one cluster. `custom` just stops the chart from adding its own discovery settings. (An earlier version of this lab set the `kubernetes` stack with DNS_PING here. That was unnecessary.) |
 | `KC_HOSTNAME=http://localhost:18080` | The public URL is the load balancer, so URLs are the same whichever site answers. |
 | `proxy.mode: xforwarded` | HAProxy sets `X-Forwarded-For/Proto/Port`. |
 | `service.type: NodePort` (30080) + extra Service for management (30090) | The external LB reaches every node. The management NodePort exists so HAProxy can check `/health/ready`. keycloakx gives that port a random NodePort, so the values add a fixed one through `extraManifests`. |
@@ -253,10 +304,10 @@ For production, consider:
 |---|---|
 | **codecentric/keycloakx** (used) | Maintained, tracks Keycloak releases (7.4.0 ships 26.8.2), uses the official image. Its `extraEnv` (templated) and `cache.stack: custom` give full control over multi-site options and discovery. |
 | Bitnami keycloak | Stuck at Keycloak 26.3.3. Bitnami images moved to a paid catalogue, and the free ones are an unmaintained legacy registry. |
-| Keycloak Operator | Official, but installed with kubectl/OLM, not Helm. |
+| Keycloak Operator | Official, but installed with kubectl/OLM, not Helm. Used by `LAYOUT=operator`. |
 | **Official Infinispan chart** (used) | Maintained by the Infinispan team. `deploy.infinispan` holds the whole server config, so JGroups RELAY2 and the caches go in values. `extraJvmOpts` carries the tunnel hosts. It is not on a plain Helm repo (the OpenShift repo only has 0.3.0), so it is installed from the GitHub tag archive URL. |
 | **charts/xsite-gossip-router** (in this repo, layout A) | No upstream chart deploys a standalone GossipRouter. It is a small chart: a 1-replica Deployment, a Service, and `expose.type` = `Route` (OpenShift), `IngressRouteTCP` (Traefik), `NodePort` or `LoadBalancer`. It runs under OpenShift's `restricted-v2` SCC (no fixed UID). |
-| Infinispan Operator | Its cross-site setup needs each cluster to reach the other's exposed GossipRouter (and, for automatic discovery, the other's API server). That breaks the "no path at all" requirement of the external layout. It fits layout A, and on OpenShift it is the Red Hat supported way (Data Grid Operator); see OPENSHIFT.md. |
+| Infinispan Operator | Its cross-site setup needs each cluster to reach the other's exposed GossipRouter, which the external layout rules out. It fits layout A's shape: `LAYOUT=operator` runs it (with a static peer URL, so no access to the peer's API server). On OpenShift it is the Red Hat supported way (Data Grid Operator); see OPENSHIFT.md. |
 
 ## Production gaps (lab simplifications)
 

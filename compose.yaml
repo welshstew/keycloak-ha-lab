@@ -192,7 +192,7 @@ services:
   # podman's DNS).
   wan:
     image: ${HAPROXY_IMAGE:-docker.io/library/haproxy:3.2-alpine}
-    profiles: [in-cluster]
+    profiles: [in-cluster, operator]
     restart: unless-stopped
     sysctls:
       net.ipv4.ip_unprivileged_port_start: "0"

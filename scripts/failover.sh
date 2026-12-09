@@ -36,25 +36,36 @@ say "3/4 Restoring site-a"
 tb bash -c '
   source scripts/lib.sh
   for i in $(seq 1 60); do k site-a get nodes >/dev/null 2>&1 && break; sleep 5; done
-  # The k3s containers restarted, so the pods restart too. Wait for them.
-  sleep 20
-  k site-a -n keycloak rollout status statefulset/infinispan --timeout=10m
-  # site-b took site-a offline while it was down. Bring it online again and
-  # push the current state from site-b to site-a.
-  for i in $(seq 1 30); do
-    ispn_rest site-a /rest/v2/caches/work/x-site/backups | grep -q site-b && break; sleep 5
-  done
-  for action in bring-online start-push-state; do
-    k site-b -n keycloak exec infinispan-0 -c infinispan -- curl -s -o /dev/null -w "  site-b: $action -> HTTP %{http_code}\n" \
-      --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" -X POST \
-      "http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=$action"
-  done
-  for i in $(seq 1 30); do
-    st=$(ispn_rest site-b /rest/v2/caches/work/x-site/backups)
-    echo "$st" | grep -q "\"online\"" && { echo "  site-b x-site status: $st"; break; }
+  # The k3s containers restarted, so every pod restarts IN PLACE. "rollout
+  # status" returns at once then (no new revision), so instead wait until
+  # all site-a pods have been Ready for 3 checks in a row.
+  stable=0
+  for i in $(seq 1 120); do
+    notready=$(k site-a -n keycloak get pods --no-headers 2>/dev/null | awk "{split(\$2,a,\"/\"); if (a[1]!=a[2] || \$3!=\"Running\") print \$1}")
+    n=$(k site-a -n keycloak get pods --no-headers 2>/dev/null | wc -l)
+    if [[ -z "$notready" && $n -gt 0 ]]; then stable=$((stable+1)); else stable=0; fi
+    [[ $stable -ge 3 ]] && break
     sleep 5
   done
-  k site-a -n keycloak rollout status statefulset/keycloak --timeout=10m
+  echo "  site-a: all pods Ready"
+  # Wait until site-a has rejoined the bridge (it sees site-b in its view).
+  for i in $(seq 1 60); do
+    ispn_rest site-a /rest/v2/container/x-site/backups | grep -q "\"online\"" && break; sleep 5
+  done
+  # site-b took site-a offline while it was down. Bring it online again and
+  # push the current state from site-b to site-a. Retry if a backup goes
+  # offline again (a write that hit site-a while it was still settling).
+  for attempt in 1 2 3; do
+    for action in bring-online start-push-state; do
+      k site-b -n keycloak exec infinispan-0 -c infinispan -- curl -s -o /dev/null -w "  site-b: $action -> HTTP %{http_code}\n" \
+        --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" -X POST \
+        "http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=$action"
+    done
+    sleep 20
+    st=$(ispn_rest site-b /rest/v2/container/x-site/backups)
+    if [[ "$st" == *"\"status\":\"online\""* ]]; then echo "  site-b x-site status (all caches): $st"; break; fi
+    echo "  site-b x-site status: $st (attempt $attempt, retrying)"
+  done
 '
 
 say "4/4 Baseline again (both sites)"

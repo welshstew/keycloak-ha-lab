@@ -71,10 +71,12 @@ k site-a -n keycloak logs infinispan-0 | grep -E 'RELAY2|XSITE'
 
 ## Keycloak pods in different sites try to cluster with each other
 
-The symptoms are JGroups timeouts or `MERGE` warnings, and `Suspected
-member` messages naming pod IPs from the other site. Make sure the chart is
-not using `jdbc-ping`: `cache.stack: custom` and `KC_CACHE_STACK=kubernetes`
-must both be set (see ARCHITECTURE.md, "Keycloak").
+This should not happen: with the `multi-site` feature, Keycloak 26.8 does not
+start JGroups at all. If you see JGroups views, `MERGE` warnings, or
+`Split-brain detected … cache-embedded-cluster-name` messages, the
+`multi-site` feature is not active (check `KC_FEATURES` or the `Keycloak`
+resource's `features.enabled`). Without it, Keycloak clusters through the
+shared database (`jdbc-ping`) across both sites.
 
 ## Logins fail with HTTP 500: "ISPN028022: The declared indexed type 'keycloak.RootAuthenticationSessionEntity' is not known"
 
@@ -113,6 +115,30 @@ podman compose logs wan                                 # connections forwarded 
   `./lab.sh up` and `./lab.sh deploy` again.
 - The peer route host does not resolve from a pod: the `wan` container is not
   running (`LAYOUT` not set to `in-cluster` for `./lab.sh up`).
+
+## LAYOUT=operator problems
+
+- **`keycloak-operator` in `CrashLoopBackOff`, log: `listSyncAndWatch failed
+  for k8s.keycloak.org/v2alpha1/…/keycloakoidcclients … Not Found`.** The
+  26.8 operator also watches `KeycloakOIDCClient` and `KeycloakSAMLClient`.
+  Install all four CRDs of the release, not only `keycloaks` and
+  `keycloakrealmimports`. `deploy-operator.sh` does.
+- **`no matches for kind "Cache" in version "infinispan.org/v2beta1"`.**
+  Operator 2.5.x serves `Cache` as `v2alpha1` only. The Keycloak guide's
+  `v2beta1` needs a newer operator. Check with
+  `k site-a get crd caches.infinispan.org -o jsonpath='{.spec.versions[*].name}'`.
+- **A site's nodes go `NotReady`, API calls time out, `dmesg` shows `Out of
+  memory: Killed process … (opm)`.** The OperatorHub.io catalog server.
+  `deploy-operator.sh` removes the CatalogSource once the operator is
+  installed. To upgrade the operator later, re-apply `olm.yaml` (it
+  re-creates the CatalogSource) and approve the new InstallPlan.
+- **Logins fail with `expired_code` after a failover drill, and
+  `…/container/x-site/backups` in site-b shows `mixed` with
+  `authenticationSessions` offline.** A backup went offline again because
+  the bring-online ran while site-a's pods were still restarting.
+  `failover.sh` now waits until all site-a pods have been Ready for 3 checks
+  in a row, then checks the **container-level** status (all caches) and
+  retries. By hand: run bring-online and start-push-state again in site-b.
 
 ## Infinispan REST returns 403 "BASIC is not supported"
 

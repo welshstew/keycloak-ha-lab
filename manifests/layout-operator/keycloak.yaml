@@ -1,0 +1,80 @@
+# LAYOUT=operator: Keycloak for site __SITE__, managed by the Keycloak
+# Operator. Rendered by scripts/deploy-operator.sh (__PLACEHOLDERS__).
+# Same settings as values/keycloak-common.yaml + values/<site>/keycloak.yaml.
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  instances: 2
+  image: quay.io/keycloak/keycloak:26.8.2
+  startOptimized: false
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1Gi }
+  db:
+    vendor: postgres
+    host: __DB_HOST__
+    port: 5432
+    database: keycloak
+    usernameSecret: { name: keycloak-db, key: username }
+    passwordSecret: { name: keycloak-db, key: password }
+  bootstrapAdmin:
+    user:
+      secret: keycloak-bootstrap-admin      # keys: username, password
+  hostname:
+    hostname: __HOSTNAME__                  # the public URL (the lab's HAProxy)
+  http:
+    httpEnabled: true                       # TLS ends at the load balancer
+  proxy:
+    headers: xforwarded
+  ingress:
+    enabled: false                          # HAProxy reaches the pods through the NodePort Service below
+  features:
+    enabled:
+      - multi-site
+  # The lab's NetworkPolicy-free namespace. The operator's own policy would
+  # also have to admit HAProxy's NodePort traffic; see docs for OpenShift.
+  networkPolicy:
+    enabled: false
+  additionalOptions:
+    # ---- external Infinispan for this site (multi-site)
+    - name: cache-remote-host
+      value: infinispan.keycloak.svc.cluster.local
+    - name: cache-remote-port
+      value: "11222"
+    - name: cache-remote-tls-enabled
+      value: "false"                         # lab only, as in the Helm layouts
+    - name: cache-remote-username
+      secret: { name: keycloak-secrets, key: ispn-username }
+    - name: cache-remote-password
+      secret: { name: keycloak-secrets, key: ispn-password }
+    - name: cache-remote-backup-sites
+      value: __PEER__
+    # No cache-stack/discovery settings: with multi-site, Keycloak 26.8 turns
+    # JGroups off (embedded caches are local), so the shared database does not
+    # make the sites' pods try to cluster. Same as the Keycloak guide's example.
+---
+# Fixed NodePorts for the lab's HAProxy (traffic 30080, health 30090), the
+# same ports as the Helm layouts. On OpenShift: a Route instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-lb
+  namespace: keycloak
+spec:
+  type: NodePort
+  selector:
+    app: keycloak
+    app.kubernetes.io/instance: keycloak
+    app.kubernetes.io/managed-by: keycloak-operator
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+    - name: management
+      port: 9000
+      targetPort: 9000
+      nodePort: 30090

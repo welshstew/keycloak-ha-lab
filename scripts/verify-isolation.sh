@@ -7,6 +7,7 @@
 #   layout in-cluster : postgres open; the peer's route host on 443 open
 #                       (through the WAN path only); everything else of the
 #                       other site blocked, including 443 on its nodes directly.
+#   layout operator   : the same as in-cluster.
 set -uo pipefail
 source /work/scripts/lib.sh
 LAYOUT=${LAYOUT:-external}
@@ -26,7 +27,7 @@ for s in "${SITES[@]}"; do
     "blocked $p.101 30080 $peer agent node: Keycloak NodePort"
     "blocked $p.10 5432 postgres via the $peer network"
   )
-  if [[ "$LAYOUT" == in-cluster ]]; then
+  if [[ "$LAYOUT" != external ]]; then
     checks+=(
       "open    xsite-router-keycloak.apps.$peer.lab 443 $peer route host (WAN path -> $peer ingress)"
       "blocked $p.100 443 $peer server node :443 directly"

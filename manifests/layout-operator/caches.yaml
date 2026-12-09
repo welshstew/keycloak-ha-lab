@@ -1,0 +1,157 @@
+# LAYOUT=operator: the four caches Keycloak needs, backed up to __PEER__.
+# Same settings as values/infinispan-common.yaml + values/<site>/infinispan.yaml
+# (and the Keycloak multi-site guide's Cache resources). Operator 2.5.x serves
+# Cache as v2alpha1; the guide's v2beta1 needs a newer operator.
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: actiontokens
+  namespace: keycloak
+spec:
+  clusterName: infinispan
+  name: actionTokens
+  template: |-
+    distributedCache:
+      mode: "SYNC"
+      owners: "2"
+      statistics: "true"
+      remoteTimeout: "5000"
+      encoding:
+        mediaType: "application/x-protostream"
+      locking:
+        acquireTimeout: "4000"
+      transaction:
+        mode: "NON_DURABLE_XA"
+        locking: "PESSIMISTIC"
+      stateTransfer:
+        chunkSize: "16"
+      backups:
+        __PEER__:
+          backup:
+            strategy: "SYNC"
+            timeout: "4500"
+            failurePolicy: "FAIL"
+            stateTransfer:
+              chunkSize: "16"
+            takeOffline:
+              afterFailures: "3"
+              minWait: "10000"
+
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: authenticationsessions
+  namespace: keycloak
+spec:
+  clusterName: infinispan
+  name: authenticationSessions
+  template: |-
+    distributedCache:
+      mode: "SYNC"
+      owners: "2"
+      statistics: "true"
+      remoteTimeout: "5000"
+      encoding:
+        mediaType: "application/x-protostream"
+      locking:
+        acquireTimeout: "4000"
+      transaction:
+        mode: "NON_DURABLE_XA"
+        locking: "PESSIMISTIC"
+      stateTransfer:
+        chunkSize: "16"
+      indexing:
+        enabled: true
+        indexedEntities:
+          - keycloak.RootAuthenticationSessionEntity
+        startupMode: NONE
+      backups:
+        __PEER__:
+          backup:
+            strategy: "SYNC"
+            timeout: "4500"
+            failurePolicy: "FAIL"
+            stateTransfer:
+              chunkSize: "16"
+            takeOffline:
+              afterFailures: "3"
+              minWait: "10000"
+
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: loginfailures
+  namespace: keycloak
+spec:
+  clusterName: infinispan
+  name: loginFailures
+  template: |-
+    distributedCache:
+      mode: "SYNC"
+      owners: "2"
+      statistics: "true"
+      remoteTimeout: "5000"
+      encoding:
+        mediaType: "application/x-protostream"
+      locking:
+        acquireTimeout: "4000"
+      transaction:
+        mode: "NON_DURABLE_XA"
+        locking: "PESSIMISTIC"
+      stateTransfer:
+        chunkSize: "16"
+      indexing:
+        enabled: true
+        indexedEntities:
+          - keycloak.LoginFailureEntity
+        startupMode: NONE
+      backups:
+        __PEER__:
+          backup:
+            strategy: "SYNC"
+            timeout: "4500"
+            failurePolicy: "FAIL"
+            stateTransfer:
+              chunkSize: "16"
+            takeOffline:
+              afterFailures: "3"
+              minWait: "10000"
+
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: work
+  namespace: keycloak
+spec:
+  clusterName: infinispan
+  name: work
+  template: |-
+    distributedCache:
+      mode: "SYNC"
+      owners: "2"
+      statistics: "true"
+      remoteTimeout: "5000"
+      encoding:
+        mediaType: "application/x-protostream"
+      locking:
+        acquireTimeout: "4000"
+      transaction:
+        mode: "NON_DURABLE_XA"
+        locking: "PESSIMISTIC"
+      stateTransfer:
+        chunkSize: "16"
+      backups:
+        __PEER__:
+          backup:
+            strategy: "SYNC"
+            timeout: "4500"
+            failurePolicy: "FAIL"
+            stateTransfer:
+              chunkSize: "16"
+            takeOffline:
+              afterFailures: "3"
+              minWait: "10000"

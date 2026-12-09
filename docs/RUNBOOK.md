@@ -11,6 +11,7 @@ step by hand.
 - [4. Verify](#4-verify-labsh-verify)
 - [5. Failover drill](#5-failover-drill-labsh-failover)
 - [5b. Layout A (in-cluster routers)](#5b-layout-a-in-cluster-routers-layoutin-cluster)
+- [5c. Operators (`LAYOUT=operator`)](#5c-operators-layoutoperator)
 - [6. Day-2 operations](#6-day-2-operations)
 - [7. Tear down](#7-tear-down)
 
@@ -310,6 +311,57 @@ This removes the `wan` container and the in-cluster routers, starts the
 external routers again, and deploys Infinispan without TLS. Because
 Infinispan is replaced as a whole, Keycloak restarts.
 
+## 5c. Operators (`LAYOUT=operator`)
+
+Layout A's shape, built by the upstream Infinispan and Keycloak Operators
+(ARCHITECTURE.md, "LAYOUT=operator").
+
+```sh
+LAYOUT=operator ./lab.sh up        # the same containers as layout A (wan, no external routers)
+LAYOUT=operator ./lab.sh deploy    # scripts/deploy-operator.sh
+LAYOUT=operator ./lab.sh verify
+LAYOUT=operator ./lab.sh failover
+```
+
+What `deploy` does, per site:
+
+1. Secrets: the usual ones, plus `infinispan-operator-identities`
+   (`identities.yaml`: the user Keycloak connects as), `keycloak-bootstrap-admin`
+   (`username`/`password`), `keycloak-db` (now with `username`), and
+   `xsite-tls`.
+2. Removes the Helm releases `keycloak`, `xsite-router` and `infinispan`, if
+   present, and waits until their StatefulSets are gone (same names).
+3. **OLM** `v0.46.0` (`crds.yaml`, `olm.yaml` from the GitHub release). Then
+   a `Subscription` to `infinispan` (channel `stable`) with `startingCSV:
+   infinispan-operator.v2.5.19` and `installPlanApproval: Manual`. The script
+   approves only that CSV's InstallPlan. Then it **deletes the OperatorHub.io
+   `CatalogSource`**: its `opm` pod needs about 500 MiB per cluster, and the
+   podman machine OOM-killed it. The installed operator keeps running.
+4. **Keycloak Operator** 26.8.2: its four CRDs (it will not start if one it
+   watches is missing) and `kubernetes.yml` in the `keycloak` namespace.
+5. `Infinispan` + `IngressRouteTCP` → wait for `WellFormed` and the
+   `infinispan-router` Deployment.
+6. 4 × `Cache` → wait for `Ready`.
+7. Wait until each site sees the other `online`.
+8. `Keycloak` (site-a, then site-b) → wait for `Ready`. Plus the
+   `keycloak-lb` NodePort Service for HAProxy.
+
+**Check:**
+
+```
+==> LAYOUT=operator: operator-managed resources and TLS on the cross-site path
+  ✔ site-a: Infinispan WellFormed
+  ✔ site-a: Keycloak Ready
+  ✔ site-a router (operator): GossipRouter started in 1337 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  ✔ site-a router: client certificates required
+```
+
+Measured: all checks pass, 10/10 logins across both sites, and failover
+recovery in 31 s.
+
+Inspect: `k site-a -n keycloak get infinispan,cache,keycloak`,
+`k site-a -n operators get csv`, `k site-a -n keycloak logs deploy/infinispan-router`.
+
 ## 6. Day-2 operations
 
 | Task | How |
@@ -340,7 +392,7 @@ Infinispan is replaced as a whole, Keycloak restarts.
 | Isolation | each site reaches postgres and both routers; the other site's API server, nodes and NodePorts are blocked |
 | Logins through the LB | 10/10; all 10 spanned both sites |
 | Site-a lost, time to detect | GossipRouters drop site-a's members within 1 s; site-b's Infinispan logs `site(s) leaving: site-a` 1 s later; HAProxy marks site-a DOWN after about 6 s |
-| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s** |
+| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s**. Operators: **31 s** |
 | During the outage | 5/5 logins served by site-b alone |
 | Recovery | `bring-online` + `start-push-state` both HTTP 200; then 6/6 logins across both sites |
 
