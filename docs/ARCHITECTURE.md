@@ -22,15 +22,21 @@ clusters never need to reach each other.
 
 | Component | Where | What it does |
 |---|---|---|
-| k3s site-a / site-b | `compose.yaml`: server + agent per site | Two independent Kubernetes clusters. Each site has its own podman network and its own pod/service CIDRs (`10.42/10.43` and `10.52/10.53`). |
+| k3s site-a / site-b | `compose.yaml`: server + agent per site | Two independent Kubernetes clusters. Each site has its own podman network and its own pod/service CIDRs (`10.42/10.43` and `10.52/10.53`). k3s's bundled Traefik and ServiceLB are enabled: Traefik listens on :443 of every node and plays the OpenShift router in layout A. |
 | PostgreSQL 17 | compose | The single source of truth for realms, users, clients and (with persistent user sessions, the default in Keycloak 26) user sessions. Both sites use it. |
-| GossipRouter ×2 | compose, image `quay.io/infinispan/server`, class `org.jgroups.stack.GossipRouter` | Relays Infinispan cross-site (RELAY2 bridge) traffic between the sites. Two routers, so losing one does not cut the link. |
+| GossipRouter ×2 (**external layout**) | compose (profile `external`), image `quay.io/infinispan/server`, class `org.jgroups.stack.GossipRouter` | Relays Infinispan cross-site (RELAY2 bridge) traffic between the sites. Two routers, so losing one does not cut the link. |
+| GossipRouter ×1 per site (**layout A**) | k3s, `charts/xsite-gossip-router` | The same relay, inside each cluster, with TLS and client certificates required. Exposed to the peer site through an SNI passthrough route on 443. |
+| `wan` (**layout A**) | compose (profile `in-cluster`), HAProxy in TCP mode | The only path between the sites: TCP 443 to the peer's ingress. Its network aliases play the DNS records of the route hosts. |
 | HAProxy 3.2 | compose | External load balancer. Round robin across the four k3s nodes' Keycloak NodePort (30080), with health checks on `/health/ready` via the management NodePort (30090). |
 | toolbox | compose, `alpine/k8s` | Has kubectl and helm, and can reach both API servers. It plays the operator's workstation. |
 | Infinispan 16.0.16 ×2 per site | k3s, official chart | Remote cache store for Keycloak, with cross-site backup to the other site. |
 | Keycloak 26.8.2 ×2 per site | k3s, keycloakx chart | Runs with `--features=multi-site` and `cache-remote-*` pointing at the site-local Infinispan. |
 
 ## Network isolation
+
+Shown for the external layout. In layout A, the two `gossip-router`
+containers are replaced by `wan` (`.30` on both networks), which forwards
+only 443 to the peer's nodes. See "Layout A" below.
 
 ```
 site-a-net 10.10.1.0/24  (isolate=true)        site-b-net 10.10.2.0/24  (isolate=true)
@@ -50,9 +56,11 @@ site-a-net 10.10.1.0/24  (isolate=true)        site-b-net 10.10.2.0/24  (isolate
 - Both networks are created with the netavark option `isolate=true`, so the
   podman host does not forward packets between them. A container with two
   interfaces does not route either.
-- `./lab.sh verify` proves this from inside a pod in each site: postgres and
-  both GossipRouters are reachable, and the other site's nodes, NodePorts and
-  API server are not.
+- `./lab.sh verify` proves this from inside a pod in each site. External
+  layout: postgres and both GossipRouters are reachable, and the other
+  site's nodes, NodePorts and API server are not. Layout A: postgres and the
+  peer's route host on 443 are reachable. The peer's nodes are not, not even
+  on 443 directly, and neither are its NodePorts or API server.
 
 ## Cross-site Infinispan without cross-cluster connectivity
 
@@ -247,20 +255,27 @@ For production, consider:
 | Bitnami keycloak | Stuck at Keycloak 26.3.3. Bitnami images moved to a paid catalogue, and the free ones are an unmaintained legacy registry. |
 | Keycloak Operator | Official, but installed with kubectl/OLM, not Helm. |
 | **Official Infinispan chart** (used) | Maintained by the Infinispan team. `deploy.infinispan` holds the whole server config, so JGroups RELAY2 and the caches go in values. `extraJvmOpts` carries the tunnel hosts. It is not on a plain Helm repo (the OpenShift repo only has 0.3.0), so it is installed from the GitHub tag archive URL. |
+| **charts/xsite-gossip-router** (in this repo, layout A) | No upstream chart deploys a standalone GossipRouter. It is a small chart: a 1-replica Deployment, a Service, and `expose.type` = `Route` (OpenShift), `IngressRouteTCP` (Traefik), `NodePort` or `LoadBalancer`. It runs under OpenShift's `restricted-v2` SCC (no fixed UID). |
 | Infinispan Operator | Its cross-site setup needs each cluster to reach the other's exposed GossipRouter (and, for automatic discovery, the other's API server). That breaks the "no path at all" requirement of the external layout. It fits layout A, and on OpenShift it is the Red Hat supported way (Data Grid Operator); see OPENSHIFT.md. |
 
 ## Production gaps (lab simplifications)
 
-- **TLS everywhere**: the Hot Rod endpoint (`cache-remote-tls-enabled`),
-  JGroups (cross-site and local, e.g. `SSL_KEY_EXCHANGE`/`ASYM_ENCRYPT` or the
-  chart's `deploy.ssl.transportSecretName`), the GossipRouters, and HTTPS at
-  the LB.
+- **TLS everywhere**: layout A already encrypts JGroups (local cluster and
+  cross-site) and the GossipRouters, with client certificates. Still off in
+  both layouts: the Hot Rod endpoint between Keycloak and Infinispan
+  (`cache-remote-tls-enabled`, plus `deploy.ssl.endpointSecretName` on the
+  chart), and HTTPS at the LB. The external layout has no TLS at all.
+- **Certificates**: layout A uses a private CA made with keytool, and the
+  keystore password `changeit` is in the values. In production, use
+  cert-manager or your PKI with a CA that both sites trust, and keep the
+  passwords in a credential store or Secret.
 - **PostgreSQL HA**: a single container here. In production, use a database
   that survives a site loss (for example synchronous replication across two
   zones, or Aurora multi-AZ as in the Keycloak guide).
 - **GossipRouter placement**: the routers are the only path between the sites.
-  Run at least two, in a third location or one per site behind addresses both
-  sites can reach.
+  External layout: run at least two, in a third location. Layout A: one per
+  site, and every site master connects to both, so the bridge survives while
+  either router is up.
 - **k3s control plane**: one server per site. Use three servers (embedded
   etcd) for a highly available control plane.
 - **Secrets**: plain Kubernetes Secrets created from env vars. Use a secret
