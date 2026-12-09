@@ -58,6 +58,7 @@ install_infinispan_operator() {
     [[ $i -eq 120 ]] && { bad "$s: $ISPN_OPERATOR_CSV not Succeeded after 10 min"; exit 1; }
     sleep 5
   done
+  k "$s" -n operators rollout status deployment/infinispan-operator-controller-manager --timeout=5m >/dev/null
   ok "$s: Infinispan Operator ($ISPN_OPERATOR_CSV) Succeeded"
   # Lab memory: the OperatorHub.io catalog server (opm) needs ~500 MiB per
   # cluster and the podman machine OOM-killed it. It is only needed to
@@ -86,7 +87,8 @@ log "Switching from a Helm layout? Remove its releases first"
 for s in "${SITES[@]}"; do remove_helm_workloads "$s"; done
 
 log "Operators (OLM + Infinispan Operator, Keycloak Operator)"
-for s in "${SITES[@]}"; do install_olm "$s"; done
+# (a Helm layout scaled them to 0: see operators_idle in lib.sh)
+for s in "${SITES[@]}"; do operators_active "$s"; install_olm "$s"; done
 for s in "${SITES[@]}"; do install_infinispan_operator "$s"; install_keycloak_operator "$s"; done
 
 log "Infinispan resources (operator-managed GossipRouter, TLS, SNI passthrough via Traefik)"

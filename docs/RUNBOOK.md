@@ -46,9 +46,9 @@ mkdir -p .kube/site-a .kube/site-b
 COMPOSE_PROFILES=$LAYOUT podman compose up -d    # lab.sh sets the profile from LAYOUT
 ```
 
-With `LAYOUT=in-cluster`, `up` also runs `scripts/gen-xsite-certs.sh`
-(creating `.certs/` if it is missing), and removes the containers of the
-other layout. This starts:
+`up` runs `scripts/gen-xsite-certs.sh` in every layout. It creates the
+missing files in `.certs/`: the lab CA, the Hot Rod keystores, and the
+cross-site keystores. It also removes the containers of the other layouts. This starts:
 
 | Container | Networks | Purpose |
 |---|---|---|
@@ -93,6 +93,8 @@ The secrets come from environment variables, so no password is in git:
 | `infinispan-identities` | `identities-batch` (Infinispan CLI batch: creates the `keycloak` user in group `admin` and the chart's `monitor` metrics user), `username`, `password` | Infinispan chart (`deploy.security.secretName`) |
 | `keycloak-db` | `password` | keycloakx (`database.existingSecret`) |
 | `keycloak-secrets` | `admin-username`, `admin-password`, `ispn-username`, `ispn-password` | keycloakx `extraEnv` |
+| `infinispan-endpoint-tls` | `keystore.p12` (the site's `hotrod-<site>.p12`), `alias` (`server`), `password`, `ca.crt` | Infinispan: `deploy.ssl.endpointSecretName` (chart) or `endpointEncryption.certSecretName` (operator). Hot Rod TLS |
+| `infinispan-ca` | `ca.crt` | Keycloak's trust store (`KC_TRUSTSTORE_PATHS`, or `truststores` in the operator layout) |
 | `xsite-tls` (**layout A**) | `router.p12`, `transport.p12`, `truststore.p12`, `password` | the GossipRouter chart and the Infinispan transport realm (§5b) |
 
 ### 2b. Helm install (official chart, from its git tag)
@@ -120,8 +122,8 @@ What the values do (details in ARCHITECTURE.md):
 Both sites must report the other as `online`:
 
 ```sh
-k site-a -n keycloak exec infinispan-0 -- curl -s --digest -u keycloak:ispn-pass \
-  http://localhost:11222/rest/v2/caches/work/x-site/backups
+k site-a -n keycloak exec infinispan-0 -- curl -s --cacert /etc/encrypt/endpoint/ca.crt --digest -u keycloak:ispn-pass \
+  https://infinispan.keycloak.svc.cluster.local:11222/rest/v2/caches/work/x-site/backups
 # {"site-b":{"status":"online"}}
 ```
 
@@ -233,10 +235,11 @@ while the session stays valid.
 
    ```sh
    # in a site-b Infinispan pod
-   curl --digest -u keycloak:ispn-pass -X POST \
-     'http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=bring-online'
-   curl --digest -u keycloak:ispn-pass -X POST \
-     'http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=start-push-state'
+   # (LAYOUT=operator: the CA is at /etc/encrypt/keystore/ca.crt)
+   curl --cacert /etc/encrypt/endpoint/ca.crt --digest -u keycloak:ispn-pass -X POST \
+     'https://infinispan.keycloak.svc.cluster.local:11222/rest/v2/container/x-site/backups/site-a?action=bring-online'
+   curl --cacert /etc/encrypt/endpoint/ca.crt --digest -u keycloak:ispn-pass -X POST \
+     'https://infinispan.keycloak.svc.cluster.local:11222/rest/v2/container/x-site/backups/site-a?action=start-push-state'
    ```
 
 6. **Baseline again** across both sites.
@@ -264,7 +267,7 @@ The OpenShift-shaped variant: see ARCHITECTURE.md ("Layout A") and
 OPENSHIFT.md.
 
 ```sh
-LAYOUT=in-cluster ./lab.sh up       # + scripts/gen-xsite-certs.sh, starts `wan`, removes the external routers
+LAYOUT=in-cluster ./lab.sh up       # starts `wan`, removes the external routers (certificates: as in every layout)
 LAYOUT=in-cluster ./lab.sh deploy   # + TLS Secret, xsite-router chart, Infinispan TLS overlay
 LAYOUT=in-cluster ./lab.sh verify
 LAYOUT=in-cluster ./lab.sh failover
@@ -308,7 +311,8 @@ across both sites.
 
 Switching back: `LAYOUT=external ./lab.sh up && LAYOUT=external ./lab.sh deploy`.
 This removes the `wan` container and the in-cluster routers, starts the
-external routers again, and deploys Infinispan without TLS. Because
+external routers again, and deploys Infinispan without the cross-site TLS
+(Hot Rod TLS stays on). Because
 Infinispan is replaced as a whole, Keycloak restarts.
 
 ## 5c. Operators (`LAYOUT=operator`)
@@ -373,7 +377,7 @@ Inspect: `k site-a -n keycloak get infinispan,cache,keycloak`,
 | Switch layout | `LAYOUT=<external\|in-cluster> ./lab.sh up && LAYOUT=... ./lab.sh deploy` (or set `LAYOUT` in `.env`) |
 | Status | `./lab.sh status` |
 | Logs | `k site-a -n keycloak logs statefulset/keycloak`, `podman compose logs haproxy`. Routers: `podman compose logs gossip-router-1` (external) or `k site-a -n keycloak logs deploy/xsite-router` (layout A) |
-| Infinispan CLI | `k site-a -n keycloak exec -it infinispan-0 -- /opt/infinispan/bin/cli.sh -c http://keycloak:ispn-pass@localhost:11222` then `site status`, `describe` |
+| Infinispan CLI | `k site-a -n keycloak exec -it infinispan-0 -- /opt/infinispan/bin/cli.sh -c https://keycloak:ispn-pass@infinispan.keycloak.svc.cluster.local:11222 --trustall` (HTTPS since Hot Rod TLS; `--trustall` is acceptable for this in-pod call, use `-t <truststore>` elsewhere) then `site status --all-caches`, `describe` |
 
 ## 7. Tear down
 
@@ -393,8 +397,9 @@ All layouts side by side, and what each result means: [FINDINGS.md](FINDINGS.md)
 | `./lab.sh deploy` | about 6 min on the first run (image pulls), about 3 min after that |
 | Isolation | each site reaches postgres and both routers; the other site's API server, nodes and NodePorts are blocked |
 | Logins through the LB | 10/10; all 10 spanned both sites |
+| Hot Rod TLS | every Keycloak connection `TLSv1.3` (4/4 per site, all layouts); plain HTTP to 11222 refused |
 | Site-a lost, time to detect | GossipRouters drop site-a's members within 1 s; site-b's Infinispan logs `site(s) leaving: site-a` 1 s later; HAProxy marks site-a DOWN after about 6 s |
-| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s**. Operators: **31 s** |
+| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s**. Operators: **31 s**. With Hot Rod TLS: **27 s** (external), **32 s** (operators) |
 | During the outage | 5/5 logins served by site-b alone |
 | Recovery | `bring-online` + `start-push-state` both HTTP 200; then 6/6 logins across both sites |
 

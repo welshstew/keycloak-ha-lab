@@ -55,8 +55,9 @@ case "$cmd" in
   up)
     echo "==> layout: $LAYOUT"
     mkdir -p .kube/site-a .kube/site-b
+    # Certificates: Hot Rod TLS in every layout, cross-site TLS in the others.
+    scripts/gen-xsite-certs.sh
     if [[ "$LAYOUT" != external ]]; then
-      scripts/gen-xsite-certs.sh
       COMPOSE_PROFILES=external "${COMPOSE[@]}" rm -sf gossip-router-1 gossip-router-2 2>/dev/null || true
     else
       COMPOSE_PROFILES=in-cluster,operator "${COMPOSE[@]}" rm -sf wan 2>/dev/null || true

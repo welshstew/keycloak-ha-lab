@@ -116,6 +116,37 @@ podman compose logs wan                                 # connections forwarded 
 - The peer route host does not resolve from a pod: the `wan` container is not
   running (`LAYOUT` not set to `in-cluster` for `./lab.sh up`).
 
+## Hot Rod TLS (Keycloak → Infinispan, and Infinispan's REST API)
+
+Port 11222 serves Hot Rod and REST on one TLS connector. The Infinispan log
+shows `ISPN080018: Connector SinglePort [binding=default,
+address=https://0.0.0.0:11222, TLS ,routes=REST/HotRod]`.
+
+- **`curl http://localhost:11222/…` returns nothing (curl exit 52, HTTP
+  `000`).** Expected: plain HTTP is refused. Use HTTPS, as `ispn_curl` in
+  `scripts/lib.sh` does.
+- **`curl: (60) SSL: no alternative certificate subject name matches target
+  hostname 'localhost'`.** The certificate names the Service, not
+  `localhost`. Call the Service name, either through DNS or pinned to the pod
+  with `--resolve infinispan.keycloak.svc.cluster.local:11222:127.0.0.1`.
+- **`curl: (60) SSL certificate problem: self-signed certificate in
+  certificate chain`.** Pass the lab CA: `--cacert /etc/encrypt/endpoint/ca.crt`
+  (Helm layouts) or `/etc/encrypt/keystore/ca.crt` (`LAYOUT=operator`).
+- **Keycloak cannot connect after you change the certificate or the CA.**
+  Check three things. The Secret `infinispan-ca` must hold the CA that signed
+  `infinispan-endpoint-tls`. Keycloak reads its trust store at start-up, so
+  restart Keycloak after changing the CA. And the certificate must name
+  `cache-remote-host` (`infinispan.keycloak.svc.cluster.local`): the client
+  checks that name for every connection, including the ones to pod IPs.
+- **What is actually encrypted?**
+  `ispn_curl site-a "/rest/v2/server/connections?global=true"` lists every
+  client connection with `ssl-protocol` and `ssl-cipher-suite`. `verify.sh`
+  checks that every connection from a Keycloak pod uses TLS.
+- **A backup goes `offline` while TLS is switched on or off.** Infinispan
+  rolls to the new endpoint while Keycloak still uses the old setting, so
+  writes fail for a short time. The deploy brings the backups online again
+  (`wait_xsite_online`).
+
 ## LAYOUT=operator problems
 
 - **`keycloak-operator` in `CrashLoopBackOff`, log: `listSyncAndWatch failed

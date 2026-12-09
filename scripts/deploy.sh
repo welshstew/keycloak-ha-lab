@@ -58,7 +58,7 @@ log "Namespaces and secrets"
 for s in "${SITES[@]}"; do secrets "$s"; done
 
 # Switching back from LAYOUT=operator: remove its Infinispan and Keycloak.
-for s in "${SITES[@]}"; do remove_operator_workloads "$s"; done
+for s in "${SITES[@]}"; do remove_operator_workloads "$s"; operators_idle "$s"; done
 
 if [[ "$LAYOUT" == in-cluster ]]; then
   log "Layout A: in-cluster GossipRouters (charts/xsite-gossip-router)"
@@ -88,21 +88,32 @@ wait_xsite_online
 # Infinispan cluster was replaced as a whole (e.g. switching transport TLS on
 # or off, which cannot be done as a rolling change), the schema is gone and
 # Keycloak fails with "ISPN028022: The declared indexed type ... is not
-# known". Restart Keycloak in any site whose Infinispan revision changed.
-for s in "${SITES[@]}"; do
-  new=$(k "$s" -n "$NS" get statefulset infinispan -o jsonpath='{.status.updateRevision}')
-  if [[ -n "${ISPN_REV[$s]}" && "${ISPN_REV[$s]}" != "$new" ]] && k "$s" -n "$NS" get statefulset keycloak >/dev/null 2>&1; then
-    k "$s" -n "$NS" rollout restart statefulset/keycloak >/dev/null
-    ok "$s: Infinispan changed (${ISPN_REV[$s]} -> $new): restarting Keycloak to re-register its schema"
+# known". So Keycloak must (re)start after such a change.
+#
+# Order matters: upgrade Keycloak FIRST, and restart it only if the upgrade
+# did not roll it anyway. A restart before the upgrade starts pods with the
+# OLD settings. If those cannot work with the new Infinispan (e.g. TLS just
+# switched on), the pod crash-loops, and a StatefulSet does not replace a
+# broken pod during a rolling update: the new settings never arrive.
+for s in site-a site-b; do   # site-a first: one Keycloak creates or migrates the DB schema
+  log "Keycloak (codecentric/keycloakx) in $s"
+  kc_old=$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.updateRevision}' 2>/dev/null || true)
+  install_keycloak "$s" >/dev/null
+  kc_new=$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.metadata.generation}/{.status.updateRevision}')
+  ispn_new=$(k "$s" -n "$NS" get statefulset infinispan -o jsonpath='{.status.updateRevision}')
+  if [[ -n "$kc_old" && -n "${ISPN_REV[$s]}" && "${ISPN_REV[$s]}" != "$ispn_new" ]]; then
+    # Wait for the controller to publish the revision of the new spec.
+    for i in $(seq 1 12); do
+      [[ "$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.observedGeneration}')" == "${kc_new%%/*}" ]] && break; sleep 1
+    done
+    if [[ "$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.updateRevision}')" == "$kc_old" ]]; then
+      k "$s" -n "$NS" rollout restart statefulset/keycloak >/dev/null
+      ok "$s: Infinispan changed (${ISPN_REV[$s]} -> $ispn_new): restarting Keycloak to re-register its schema"
+    else
+      ok "$s: Infinispan changed: Keycloak rolls with its new settings (schema registered on start)"
+    fi
   fi
+  k "$s" -n "$NS" rollout status statefulset/keycloak --timeout=15m
 done
-
-log "Keycloak (codecentric/keycloakx) in site-a"
-install_keycloak site-a >/dev/null
-k site-a -n "$NS" rollout status statefulset/keycloak --timeout=15m
-
-log "Keycloak (codecentric/keycloakx) in site-b"
-install_keycloak site-b >/dev/null
-k site-b -n "$NS" rollout status statefulset/keycloak --timeout=15m
 
 log "Done. Keycloak through the load balancer: http://localhost:${LAB_HOST_PORT} (admin console: /admin)"

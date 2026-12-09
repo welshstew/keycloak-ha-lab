@@ -48,6 +48,14 @@ deploy:
               groupsAttribute: Roles
               userProperties:
                 path: users.properties
+            # Hot Rod TLS, as in values/infinispan-common.yaml (this list
+            # replaces that one, so the identity is repeated here).
+            serverIdentities:
+              ssl:
+                keystore:
+                  path: /etc/encrypt/endpoint/keystore.p12
+                  alias: server
+                  password: "${env.XSITE_TLS_PASSWORD}"
           - name: metrics
             propertiesRealm:
               groupProperties:

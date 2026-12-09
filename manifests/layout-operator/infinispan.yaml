@@ -24,8 +24,14 @@ spec:
     cpu: "1000m:250m"
   security:
     endpointSecretName: infinispan-operator-identities   # identities.yaml: the user Keycloak connects as
+    # Hot Rod (and REST) TLS on 11222. The Secret holds keystore.p12, alias
+    # and password (+ ca.crt for the scripts' curl); scripts/lib.sh creates
+    # it from .certs/. On OpenShift: type: Service with the service CA (see
+    # docs/OPENSHIFT.md), and no certificate to manage.
     endpointEncryption:
-      type: None             # lab: Hot Rod without TLS, as in the Helm layouts
+      type: Secret
+      certSecretName: infinispan-endpoint-tls
+      clientCert: None       # Keycloak authenticates with a password (DIGEST/SCRAM)
   service:
     type: DataGrid
     sites:
