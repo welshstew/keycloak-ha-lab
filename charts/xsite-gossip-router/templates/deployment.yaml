@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gr.name" . }}
+  labels: {{- include "gr.labels" . | nindent 4 }}
+spec:
+  replicas: 1   # never more: see values.yaml
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "gr.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "gr.labels" . | nindent 8 }}
+    spec:
+      # No runAsUser/fsGroup: runs under OpenShift's restricted-v2 SCC
+      # (random UID), and as the image's default user on plain Kubernetes.
+      containers:
+        - name: gossip-router
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              exec /usr/lib/jvm/default-java/bin/java $JAVA_OPTS
+              -cp '/opt/infinispan/lib/*' org.jgroups.stack.GossipRouter
+              -port {{ .Values.port }} -bind_addr 0.0.0.0
+              -dump_msgs registration
+              -expiry {{ .Values.expiry }} -reaper_interval {{ .Values.reaperInterval }}
+              -suspect {{ .Values.suspect }}
+              -nio false
+              -tls_protocol {{ .Values.tls.protocol }}
+              -tls_keystore_type pkcs12
+              -tls_keystore_path /etc/xsite-tls/{{ .Values.tls.keystoreKey }}
+              -tls_keystore_alias {{ .Values.tls.keystoreAlias }}
+              -tls_keystore_password "$TLS_PASSWORD"
+              -tls_truststore_type pkcs12
+              -tls_truststore_path /etc/xsite-tls/{{ .Values.tls.truststoreKey }}
+              -tls_truststore_password "$TLS_PASSWORD"
+              -tls_client_auth {{ .Values.tls.clientAuth }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.javaOpts | quote }}
+            - name: TLS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.tls.secretName }}
+                  key: {{ .Values.tls.passwordKey }}
+          ports:
+            - name: gossip
+              containerPort: {{ .Values.port }}
+          readinessProbe:
+            tcpSocket: { port: gossip }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: gossip }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/xsite-tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.secretName }}

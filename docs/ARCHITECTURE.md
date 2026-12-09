@@ -132,6 +132,75 @@ They all share these settings (taken from the guide):
 With persistent user sessions (the default in Keycloak 26), user and client
 sessions live in the database, not in these caches.
 
+## Layout A: GossipRouters inside the clusters (`LAYOUT=in-cluster`)
+
+The layout above keeps the sites fully separate: no packet goes between them.
+That needs a third location for the routers. **Layout A** drops the third
+location. It needs exactly one path between the sites, **TCP 443 to the
+peer's ingress**, and that is the usual situation between two OpenShift
+clusters.
+
+```
+ site-a (k3s / OpenShift)                                   site-b (k3s / OpenShift)
+ ┌──────────────────────────────────┐                ┌──────────────────────────────────┐
+ │ infinispan-0/1 ──┐               │                │               ┌── infinispan-0/1 │
+ │   (TLS client)   │ ClusterIP     │                │     ClusterIP │   (TLS client)   │
+ │                  ▼ :7900         │                │         :7900 ▼                  │
+ │        xsite-router (GossipRouter│                │GossipRouter) xsite-router        │
+ │        TLS, client cert required)│                │                 ▲                │
+ │                  ▲               │   WAN: 443     │                 │                │
+ │  ingress :443 ───┘ SNI pass-     │◄───only────────┼─ site-b masters │                │
+ │  (Traefik / OpenShift router)    │                │  ingress :443 ──┘ SNI passthrough│
+ │   ▲                              │────only───────►│                                  │
+ │   └─ site-b masters connect to   │      443       │  site-a masters connect to       │
+ │      xsite-router-keycloak.apps.site-a.lab:443    │  xsite-router-keycloak.apps.site-b.lab:443
+ └──────────────────────────────────┘                └──────────────────────────────────┘
+```
+
+- **Every site master connects to BOTH routers**:
+  `jgroups.tunnel.hosts=xsite-router.keycloak.svc.cluster.local[7900],xsite-router-keycloak.apps.<peer>.lab[443]`.
+  Routers do not forward to each other, so two members can only talk if
+  they share a router. Connecting to both keeps the bridge up while either
+  router is up.
+- **One router per Service.** Never scale a router Deployment past 1 replica
+  behind one Service. Connections would spread across replicas that do not
+  share state, and messages would be dropped. The chart pins `replicas: 1`.
+- **Exposure = SNI passthrough.** The ingress reads the SNI from the TLS
+  ClientHello and forwards the encrypted stream to the router. In k3s:
+  Traefik `IngressRouteTCP` with `HostSNI(...)` and `tls.passthrough: true`.
+  On OpenShift: a `Route` with `tls.termination: passthrough`. Both are the
+  same chart (`charts/xsite-gossip-router`, `expose.type`). The JGroups
+  TUNNEL client sends SNI because it connects by host name; this lab tests
+  that.
+- **TLS is mandatory, not optional.** A passthrough route needs TLS to read
+  the SNI. The routers use `-tls_client_auth need`, so only holders of a
+  certificate from the shared CA can join the bridge.
+  `values/layout-in-cluster/infinispan.yaml` adds a `transport` security
+  realm and sets it on the cache container's transport. Infinispan then uses
+  TLS for the local JGroups cluster and for the TUNNEL connections, with the
+  transport certificate as the client certificate. YAML quirk: the key must
+  be the full namespace URI,
+  `"urn:infinispan:server:16.0:security-realm": transport`.
+- **Dead-peer detection.** When a site disappears, no FIN or RST reaches the
+  surviving router through the WAN and ingress. The routers run with
+  `-expiry 30000 -reaper_interval 5000 -suspect true`. TUNNEL clients
+  heartbeat every 10 s, so a silent connection is closed after 30 s and the
+  other members are told at once.
+- **Certificates.** `scripts/gen-xsite-certs.sh` creates a private CA and,
+  per site, a router certificate (SANs: the Service names and the route
+  host) and a transport certificate. On OpenShift, both clusters must trust
+  the same CA, so use cert-manager or your PKI, not the per-cluster service CA.
+- **The lab's WAN.** The `wan` container is on both networks and forwards
+  only `10.10.1.30:443 → site-b nodes:443` and `10.10.2.30:443 → site-a
+  nodes:443`. Its network aliases play the DNS records of the route hosts:
+  k3s CoreDNS forwards to podman's DNS server. `./lab.sh verify` checks that
+  443 to the peer works only through this path, and that everything else
+  stays blocked.
+
+See [OPENSHIFT.md](OPENSHIFT.md) for the OpenShift details: Route vs
+NodePort vs LoadBalancer, SCCs, NetworkPolicy, and what the Data Grid
+Operator would do instead.
+
 ## Keycloak
 
 All settings are in `values/keycloak-common.yaml`, plus a small file per site.
@@ -178,7 +247,7 @@ For production, consider:
 | Bitnami keycloak | Stuck at Keycloak 26.3.3. Bitnami images moved to a paid catalogue, and the free ones are an unmaintained legacy registry. |
 | Keycloak Operator | Official, but installed with kubectl/OLM, not Helm. |
 | **Official Infinispan chart** (used) | Maintained by the Infinispan team. `deploy.infinispan` holds the whole server config, so JGroups RELAY2 and the caches go in values. `extraJvmOpts` carries the tunnel hosts. It is not on a plain Helm repo (the OpenShift repo only has 0.3.0), so it is installed from the GitHub tag archive URL. |
-| Infinispan Operator | Its cross-site setup needs each cluster to reach the other's API server or exposed GossipRouter. That breaks the isolation requirement. |
+| Infinispan Operator | Its cross-site setup needs each cluster to reach the other's exposed GossipRouter (and, for automatic discovery, the other's API server). That breaks the "no path at all" requirement of the external layout. It fits layout A, and on OpenShift it is the Red Hat supported way (Data Grid Operator); see OPENSHIFT.md. |
 
 ## Production gaps (lab simplifications)
 

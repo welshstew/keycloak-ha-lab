@@ -5,12 +5,25 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# LAYOUT selects where the Infinispan cross-site GossipRouters run:
+#   external    (default) routers in compose, outside both clusters. The
+#               sites share NO network path at all.
+#   in-cluster  "layout A": one router per site, inside the cluster, exposed
+#               to the peer through an SNI passthrough route on 443 (Traefik
+#               here, an OpenShift Route in production). Only 443 crosses
+#               between the sites (the `wan` container).
+# Set it in .env or the environment. Switching: ./lab.sh up && ./lab.sh deploy
+[[ -f .env ]] && { set -a; source .env; set +a; }
+export LAYOUT=${LAYOUT:-external}
+case "$LAYOUT" in external|in-cluster) ;; *) echo "LAYOUT must be external or in-cluster" >&2; exit 1 ;; esac
+export COMPOSE_PROFILES=$LAYOUT
+
 COMPOSE=(podman compose)
-tb() { "${COMPOSE[@]}" exec -T toolbox "$@"; }
+tb() { "${COMPOSE[@]}" exec -T -e LAYOUT="$LAYOUT" toolbox "$@"; }
 
 usage() {
   cat <<USAGE
-Usage: ./lab.sh <command>
+Usage: [LAYOUT=external|in-cluster] ./lab.sh <command>
 
   up        Start postgres, gossip routers, HAProxy, toolbox and both k3s sites
   deploy    Helm-install Infinispan, then Keycloak, into site-a and site-b
@@ -36,7 +49,14 @@ wait_kubeconfig() {
 cmd=${1:-}
 case "$cmd" in
   up)
+    echo "==> layout: $LAYOUT"
     mkdir -p .kube/site-a .kube/site-b
+    if [[ "$LAYOUT" == in-cluster ]]; then
+      scripts/gen-xsite-certs.sh
+      COMPOSE_PROFILES=external "${COMPOSE[@]}" rm -sf gossip-router-1 gossip-router-2 2>/dev/null || true
+    else
+      COMPOSE_PROFILES=in-cluster "${COMPOSE[@]}" rm -sf wan 2>/dev/null || true
+    fi
     "${COMPOSE[@]}" up -d
     wait_kubeconfig site-a
     wait_kubeconfig site-b
@@ -46,8 +66,8 @@ case "$cmd" in
   verify)   tb scripts/verify-isolation.sh; tb scripts/verify.sh ;;
   status)   tb scripts/status.sh ;;
   failover) scripts/failover.sh ;;
-  down)     "${COMPOSE[@]}" down ;;
-  destroy)  "${COMPOSE[@]}" down -v; rm -rf .kube ;;
+  down)     COMPOSE_PROFILES=external,in-cluster "${COMPOSE[@]}" down ;;
+  destroy)  COMPOSE_PROFILES=external,in-cluster "${COMPOSE[@]}" down -v; rm -rf .kube .certs ;;
   *)
     usage
     [[ -z "$cmd" || "$cmd" == "-h" || "$cmd" == "help" ]] || exit 1

@@ -1,0 +1,21 @@
+{{- $type := .Values.expose.type -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gr.name" . }}
+  labels: {{- include "gr.labels" . | nindent 4 }}
+spec:
+  type: {{ if or (eq $type "NodePort") (eq $type "LoadBalancer") }}{{ $type }}{{ else }}ClusterIP{{ end }}
+  {{- with .Values.expose.loadBalancerSourceRanges }}
+  {{- if eq $type "LoadBalancer" }}
+  loadBalancerSourceRanges: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+  selector: {{- include "gr.selector" . | nindent 4 }}
+  ports:
+    - name: gossip
+      port: {{ .Values.port }}
+      targetPort: gossip
+      {{- if eq $type "NodePort" }}
+      nodePort: {{ .Values.expose.nodePort }}
+      {{- end }}

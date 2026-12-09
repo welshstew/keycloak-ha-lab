@@ -42,7 +42,10 @@ x-gossip-router: &gossip-router
     - -cp
     - /opt/infinispan/lib/*
     - org.jgroups.stack.GossipRouter
-  command: ["-port", "7900", "-bind_addr", "0.0.0.0", "-dump_msgs", "registration"]
+  # -expiry/-suspect: drop and report members whose TUNNEL heartbeats (every
+  # 10 s) have stopped, e.g. a whole site that vanished without closing TCP.
+  command: ["-port", "7900", "-bind_addr", "0.0.0.0", "-dump_msgs", "registration",
+            "-expiry", "30000", "-reaper_interval", "5000", "-suspect", "true"]
 
 services:
   # ---------------------------------------------------------------- database
@@ -70,12 +73,14 @@ services:
   # cross-site traffic, so the two k3s clusters never connect to each other.
   gossip-router-1:
     <<: *gossip-router
+    profiles: [external]
     networks:
       site-a-net: { ipv4_address: 10.10.1.21 }
       site-b-net: { ipv4_address: 10.10.2.21 }
 
   gossip-router-2:
     <<: *gossip-router
+    profiles: [external]
     networks:
       site-a-net: { ipv4_address: 10.10.1.22 }
       site-b-net: { ipv4_address: 10.10.2.22 }
@@ -90,7 +95,9 @@ services:
       - --cluster-cidr=10.42.0.0/16
       - --service-cidr=10.43.0.0/16
       - --cluster-dns=10.43.0.10
-      - --disable=traefik,servicelb,metrics-server
+      # Traefik + ServiceLB stay enabled: in layout A, Traefik on :443 plays
+      # the role of the OpenShift router (SNI passthrough to the GossipRouter).
+      - --disable=metrics-server
       - --tls-san=10.10.1.100
       - --write-kubeconfig=/output/kubeconfig.yaml
       - --write-kubeconfig-mode=644
@@ -137,7 +144,9 @@ services:
       - --cluster-cidr=10.52.0.0/16
       - --service-cidr=10.53.0.0/16
       - --cluster-dns=10.53.0.10
-      - --disable=traefik,servicelb,metrics-server
+      # Traefik + ServiceLB stay enabled: in layout A, Traefik on :443 plays
+      # the role of the OpenShift router (SNI passthrough to the GossipRouter).
+      - --disable=metrics-server
       - --tls-san=10.10.2.100
       - --write-kubeconfig=/output/kubeconfig.yaml
       - --write-kubeconfig-mode=644
@@ -174,6 +183,29 @@ services:
     networks:
       site-b-net: { ipv4_address: 10.10.2.101 }
 
+  # ------------------------------------- layout A: WAN path between sites
+  # In layout A the routers run INSIDE each cluster, and each site must reach
+  # the other site's ingress on 443 (OpenShift: the router VIP behind
+  # *.apps.<cluster>). This container is that WAN path, and it forwards
+  # nothing else: TCP 443 only, no TLS termination. The network alias plays
+  # the DNS record of the peer's route host (k3s CoreDNS forwards to
+  # podman's DNS).
+  wan:
+    image: ${HAPROXY_IMAGE:-docker.io/library/haproxy:3.2-alpine}
+    profiles: [in-cluster]
+    restart: unless-stopped
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    volumes:
+      - ./config/wan/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,Z
+    networks:
+      site-a-net:
+        ipv4_address: 10.10.1.30
+        aliases: [xsite-router-keycloak.apps.site-b.lab]
+      site-b-net:
+        ipv4_address: 10.10.2.30
+        aliases: [xsite-router-keycloak.apps.site-a.lab]
+
   # -------------------------------------------------- external load balancer
   haproxy:
     image: ${HAPROXY_IMAGE:-docker.io/library/haproxy:3.2-alpine}
@@ -197,6 +229,7 @@ services:
     entrypoint: ["sleep", "infinity"]
     environment:
       LAB_HOST_PORT: ${LB_HTTP_PORT:-18080}
+      LAYOUT: ${LAYOUT:-external}
       KC_DB_USERNAME: ${KC_DB_USERNAME:-keycloak}
       KC_DB_PASSWORD: ${KC_DB_PASSWORD:-keycloak-db-pass}
       KC_ADMIN_USERNAME: ${KC_ADMIN_USERNAME:-admin}

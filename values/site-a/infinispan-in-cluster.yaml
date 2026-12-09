@@ -1,0 +1,7 @@
+# Site A, layout A. Goes on top of values/layout-in-cluster/infinispan.yaml.
+deploy:
+  container:
+    # 1. the local router, through its ClusterIP Service
+    # 2. site-b's router, through site-b's SNI passthrough route on 443
+    #    (OpenShift: xsite-router-keycloak.apps.<site-b cluster domain>)
+    extraJvmOpts: "-Djgroups.tunnel.hosts=xsite-router.keycloak.svc.cluster.local[7900],xsite-router-keycloak.apps.site-b.lab[443]"

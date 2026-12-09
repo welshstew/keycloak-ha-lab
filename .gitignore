@@ -2,3 +2,4 @@
 .kube/
 # local overrides
 .env
+.certs/

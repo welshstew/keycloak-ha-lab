@@ -1,0 +1,42 @@
+{{- $type := .Values.expose.type -}}
+{{- if eq $type "Route" }}
+# OpenShift: the default router (HAProxy) reads the SNI from the TLS
+# ClientHello and passes the still-encrypted stream to the router pod.
+# The GossipRouter itself terminates TLS (client cert required).
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ include "gr.name" . }}
+  labels: {{- include "gr.labels" . | nindent 4 }}
+  {{- with .Values.expose.routeAnnotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.expose.host }}
+  host: {{ . }}
+  {{- end }}
+  to:
+    kind: Service
+    name: {{ include "gr.name" . }}
+  port:
+    targetPort: gossip
+  tls:
+    termination: passthrough
+{{- else if eq $type "IngressRouteTCP" }}
+# Traefik (bundled with k3s): the same semantics as an OpenShift passthrough
+# Route. Used by the local demo.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: {{ include "gr.name" . }}
+  labels: {{- include "gr.labels" . | nindent 4 }}
+spec:
+  entryPoints: [{{ .Values.expose.entryPoint }}]
+  routes:
+    - match: HostSNI(`{{ required "expose.host is required for IngressRouteTCP" .Values.expose.host }}`)
+      services:
+        - name: {{ include "gr.name" . }}
+          port: {{ .Values.port }}
+  tls:
+    passthrough: true
+{{- end }}
