@@ -23,8 +23,8 @@ for s in "${SITES[@]}"; do
   checks=(
     "open    $n.10 5432 postgres"
     "blocked $p.100 6443 $peer API server"
-    "blocked $p.100 30080 $peer server node: Keycloak NodePort"
-    "blocked $p.101 30080 $peer agent node: Keycloak NodePort"
+    "blocked $p.100 30443 $peer server node: Keycloak NodePort (HTTPS)"
+    "blocked $p.101 30443 $peer agent node: Keycloak NodePort (HTTPS)"
     "blocked $p.10 5432 postgres via the $peer network"
   )
   if [[ "$LAYOUT" != external ]]; then

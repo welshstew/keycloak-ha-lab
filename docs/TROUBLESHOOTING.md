@@ -116,6 +116,35 @@ podman compose logs wan                                 # connections forwarded 
 - The peer route host does not resolve from a pod: the `wan` container is not
   running (`LAYOUT` not set to `in-cluster` for `./lab.sh up`).
 
+## HTTPS between the load balancer and Keycloak
+
+Keycloak serves HTTPS only (8443, management 9000). HAProxy connects to
+NodePort 30443 and checks `/health/ready` on 30090, both over TLS, checking
+the certificate against the lab CA and the name `keycloak.keycloak.svc`.
+
+- **All HAProxy backends `DOWN`, reason `Socket error` (stats: `SOCKERR`),
+  every login gets 503.** The health check is sent as plain HTTP to the
+  HTTPS management port. With a separate check `port`, HAProxy does not
+  apply the server's `ssl` to the check, so `check-ssl` must be set
+  explicitly (it is in `config/haproxy/haproxy.cfg`). Found with a separate
+  debug HAProxy and `option log-health-checks`: `ssl` alone fails,
+  `ssl … check-ssl` passes.
+- **Is Keycloak itself fine?** From the toolbox:
+  `curl --cacert /work/.certs/ca.crt --resolve keycloak.keycloak.svc:30443:10.10.1.100 https://keycloak.keycloak.svc:30443/realms/master`
+  (200), and the same on 30090 with `/health/ready`. `verify.sh` runs this
+  for all 4 nodes, and also checks that plain HTTP on 30080 is refused.
+- **A backend fails with a Layer 6 error (`L6RSP`, handshake errors)**: the
+  certificate does not match. HAProxy checks the CA (`ca-file`) and the name
+  (`verifyhost keycloak.keycloak.svc`). After regenerating `.certs/`,
+  recreate the `keycloak-tls` Secret (`./lab.sh deploy`), restart Keycloak,
+  and restart HAProxy (it reads `ca.crt` at start).
+- **On OpenShift: `Application is not available` from the router.** With
+  `reencrypt`, the router must trust Keycloak's certificate. With the
+  service CA (the default here), check that the `keycloak-tls` Secret exists
+  (`oc get secret keycloak-tls`). The annotation on `keycloak-http` creates
+  it. With your own certificate, set `destinationCACertificate` on the
+  Routes.
+
 ## Hot Rod TLS (Keycloak → Infinispan, and Infinispan's REST API)
 
 Port 11222 serves Hot Rod and REST on one TLS connector. The Infinispan log

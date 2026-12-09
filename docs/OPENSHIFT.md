@@ -142,7 +142,7 @@ OpenShift, the Red Hat builds use the same APIs. The changes from the lab's
 | `endpointEncryption: {type: Secret}` (Hot Rod TLS) + Keycloak `truststores` | `endpointEncryption: {type: Service, certServiceName: service.beta.openshift.io}`. Keycloak trusts the service CA by itself, so drop `truststores` (see "Hot Rod TLS with the service CA") |
 | `encryption` from the `xsite-tls` Secret (keytool CA) | The same fields. The certificates still come from a CA that both clusters trust. |
 | `Cache` `v2alpha1` (operator 2.5.x) | Use the version your Data Grid Operator serves (`oc get crd caches.infinispan.org -o yaml`): the Keycloak guide uses `v2beta1`. |
-| `Keycloak`: `http.httpEnabled`, `ingress.enabled: false`, `networkPolicy.enabled: false`, NodePort Service for HAProxy | `http.tlsSecret` (or the service-CA), `ingress.enabled: true` or your own Route for the global host name, and keep the operator's NetworkPolicy on. |
+| `Keycloak`: `http.httpEnabled: false` + `http.tlsSecret: keycloak-tls`, `ingress.enabled: false`, `networkPolicy.enabled: false`, NodePort Service for HAProxy | `http.tlsSecret` from the service CA (`http.annotations: {service.beta.openshift.io/serving-cert-secret-name: keycloak-tls}` in the `Keycloak` resource: the operator puts it on its Service), `ingress.enabled: true` or your own Route for the global host name, and keep the operator's NetworkPolicy on. |
 | `image: quay.io/keycloak/keycloak:26.8.2` | The RHBK image the operator defaults to (leave `image` unset). |
 
 **No embedded-cluster settings needed.** With `features.enabled:

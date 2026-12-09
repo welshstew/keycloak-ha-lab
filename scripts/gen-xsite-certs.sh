@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Host-side. Creates a private CA plus PKCS12 keystores for cross-site TLS
-# (layout A, operators) and for Hot Rod TLS between Keycloak and Infinispan
-# (all layouts), using keytool from the Infinispan image. The host needs no
-# JDK or openssl.
+# (layout A, operators), for Hot Rod TLS between Keycloak and Infinispan, and
+# for HTTPS between the load balancer and Keycloak (all layouts), using
+# keytool and java from the Infinispan image. The host needs no JDK or
+# openssl.
 #
 #   .certs/ca.crt                 CA certificate (PEM)
 #   .certs/truststore.p12         CA only; used by routers and servers to verify peers
@@ -13,6 +14,13 @@
 #                                 and REST on 11222), alias "server". Keycloak
 #                                 checks it against cache-remote-host, so it
 #                                 covers the infinispan Service names.
+#   .certs/keycloak-site-X.crt    Keycloak HTTPS identity for site X, PEM
+#   .certs/keycloak-site-X.key    (certificate chain + PKCS#8 key: the
+#                                 kubernetes.io/tls format that both the
+#                                 keycloakx values and the Keycloak Operator
+#                                 read). Names: keycloak.keycloak.svc (what
+#                                 the load balancer checks) and the chart's
+#                                 and operator's Service names.
 #
 # The router certificate must cover the route host, since the client
 # connects to that name. On OpenShift, both clusters must trust the same CA,
@@ -41,7 +49,7 @@ HOST_B=${XSITE_ROUTE_HOST_SITE_B:-xsite-router-$NS.apps.site-b.lab}
 IMAGE=${INFINISPAN_IMAGE:-quay.io/infinispan/server:16.0.16}
 ENGINE=${CONTAINER_ENGINE:-podman}
 
-if [[ -f "$CERTS_DIR/hotrod-site-b.p12" ]]; then
+if [[ -f "$CERTS_DIR/keycloak-site-b.key" ]]; then
   echo "==> $CERTS_DIR/ is complete (delete it to regenerate)"; exit 0
 fi
 mkdir -p "$CERTS_DIR"
@@ -86,6 +94,36 @@ for s in site-a site-b; do
     "dns:infinispan.$NS.svc.cluster.local,dns:*.infinispan-ping.$NS.svc.cluster.local"
   issue "hotrod-$s" server "infinispan.$NS.svc" \
     "dns:infinispan,dns:infinispan.$NS,dns:infinispan.$NS.svc,dns:infinispan.$NS.svc.cluster.local"
+  san=""
+  for svc in keycloak keycloak-http keycloak-service; do
+    san+="dns:$svc,dns:$svc.$NS,dns:$svc.$NS.svc,dns:$svc.$NS.svc.cluster.local,"
+  done
+  issue "keycloak-$s" server "keycloak.$NS.svc" "${san%,}"
+done
+
+# PEM for Keycloak (kubernetes.io/tls): keytool cannot write a private key,
+# so a few lines of Java (the image has a JDK) export it.
+cat > /tmp/P12ToPem.java <<'JAVA'
+import java.io.*; import java.security.*; import java.security.cert.Certificate; import java.util.Base64;
+public class P12ToPem {
+  public static void main(String[] a) throws Exception {   // <p12> <password> <alias> <out.crt> <out.key>
+    KeyStore ks = KeyStore.getInstance("PKCS12");
+    try (InputStream in = new FileInputStream(a[0])) { ks.load(in, a[1].toCharArray()); }
+    Base64.Encoder b64 = Base64.getMimeEncoder(64, "\n".getBytes());
+    StringBuilder crt = new StringBuilder();
+    for (Certificate c : ks.getCertificateChain(a[2]))
+      crt.append("-----BEGIN CERTIFICATE-----\n").append(b64.encodeToString(c.getEncoded())).append("\n-----END CERTIFICATE-----\n");
+    try (Writer w = new FileWriter(a[3])) { w.write(crt.toString()); }
+    Key k = ks.getKey(a[2], a[1].toCharArray());
+    try (Writer w = new FileWriter(a[4])) {
+      w.write("-----BEGIN PRIVATE KEY-----\n" + b64.encodeToString(k.getEncoded()) + "\n-----END PRIVATE KEY-----\n");
+    }
+  }
+}
+JAVA
+for s in site-a site-b; do
+  [[ -f "keycloak-$s.key" ]] && continue
+  /usr/lib/jvm/default-java/bin/java /tmp/P12ToPem.java "keycloak-$s.p12" "$PASS" server "keycloak-$s.crt" "keycloak-$s.key"
 done
 chmod 644 /certs/*
 EOS

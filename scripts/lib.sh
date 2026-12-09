@@ -76,7 +76,12 @@ user create monitor -p ${ISPN_PASSWORD}-monitor --users-file metrics-users.prope
     --from-literal=password="${KC_ADMIN_PASSWORD}" \
     --dry-run=client -o yaml | k "$s" apply -f - >/dev/null
   hotrod_tls_secrets "$s"
-  ok "$s: namespace and secrets (incl. Hot Rod TLS: infinispan-endpoint-tls, infinispan-ca)"
+  # HTTPS between the load balancer and Keycloak (PEM, kubernetes.io/tls:
+  # read by the keycloakx values and by the Keycloak Operator's tlsSecret).
+  k "$s" -n "$NS" create secret tls keycloak-tls \
+    --cert="/work/.certs/keycloak-$s.crt" --key="/work/.certs/keycloak-$s.key" \
+    --dry-run=client -o yaml | k "$s" apply -f - >/dev/null
+  ok "$s: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)"
 }
 
 
