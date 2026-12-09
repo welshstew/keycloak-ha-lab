@@ -2,7 +2,9 @@
 
 The target environment is **OpenShift**. The k3s lab is a local stand-in, and
 layout A (`LAYOUT=in-cluster`) mirrors the OpenShift design as closely as
-k3s allows. This document covers what changes on real OpenShift.
+k3s allows. This document explains the design choices and what changes on
+real OpenShift. **The step-by-step deployment, with values files and a
+deploy script, is in [openshift/](../openshift/README.md).**
 
 ## Can the cross-site link use an OpenShift Route, or must it be a NodePort?
 
@@ -102,9 +104,9 @@ in the same namespace.
 
 | Setting | Why |
 |---|---|
-| `podSecurityContext: {}` and `securityContext: {}` (or keep `runAsNonRoot: true` without `runAsUser`) | The chart defaults to `runAsUser: 1000` / `fsGroup: 1000`, which `restricted-v2` rejects because the UID is outside the namespace's range. |
+| `podSecurityContext.fsGroup: null` and `securityContext.runAsUser: null` (keep `runAsNonRoot: true`) | The chart defaults to `runAsUser: 1000` / `fsGroup: 1000`, which `restricted-v2` rejects because the UID is outside the namespace's range. Helm merges maps, so `{}` would keep the defaults: `null` deletes the keys. |
 | `service.type: ClusterIP`, drop the `-management` NodePort Service | The Route replaces the NodePorts. |
-| `route.enabled: true`, `route.host: keycloak.example.com`, `route.tls.termination: reencrypt` (or `edge`) | The keycloakx chart has a Route template built in. Use the same host in both clusters. |
+| A Route for `keycloak.example.com` in both clusters | The keycloakx chart's own Route (`route.enabled`) cannot carry a certificate, and the global host name is not covered by the `*.apps` default certificate. `openshift/values/keycloak.yaml` defines the Route in `extraManifests`, with an optional certificate. |
 | `KC_HOSTNAME=https://keycloak.example.com` | The public URL is the global LB. |
 | Health for the global LB | Expose `/health/ready` (management port 9000) through a separate Route, or have the GSLB check a page that only succeeds when the site is healthy. |
 

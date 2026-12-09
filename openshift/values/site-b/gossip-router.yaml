@@ -1,0 +1,9 @@
+# site-b: this cluster's router route host. The peer site connects to it on
+# 443, so it must:
+#   - resolve, from the peer cluster, to THIS cluster's ingress VIP
+#     (the *.apps wildcard record does that),
+#   - be in the router certificate's SANs (XSITE_ROUTE_HOST_SITE_B in
+#     openshift/openshift.env, used by scripts/gen-xsite-certs.sh).
+# Default OpenShift pattern: <route name>-<namespace>.<apps domain>.
+expose:
+  host: xsite-router-keycloak.apps.ocp-b.example.com

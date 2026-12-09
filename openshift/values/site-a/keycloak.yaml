@@ -1,0 +1,16 @@
+# site-a: Keycloak on OpenShift. Goes on top of
+#   values/keycloak-common.yaml  values/site-a/keycloak.yaml  openshift/values/keycloak.yaml
+database:
+  # The shared PostgreSQL, as reached from this cluster.
+  hostname: postgres.example.com
+
+lab:
+  # Public URL: the global load balancer's host name. The SAME in both sites.
+  hostname: https://keycloak.example.com
+  backupSites: site-b
+
+openshift:
+  route:
+    # The global host name. Both clusters serve it, so the global load
+    # balancer (DNS or L7) can send users to either one.
+    host: keycloak.example.com
