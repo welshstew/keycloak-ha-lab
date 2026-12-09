@@ -257,8 +257,9 @@ Differences from layout A worth knowing:
   CR does not model need `spec.configMapName` (a custom server config).
 - The operators create objects with the same names as the Helm layouts
   (`infinispan`, `keycloak`). `deploy.sh` and `deploy-operator.sh` remove the
-  other layout's workloads first. OLM and the operators stay installed, idle,
-  after switching back.
+  other layout's workloads first. OLM and the operators stay installed, but a Helm
+  deploy scales them to zero (about 0.3 GiB per cluster; `operators_idle`
+  in `scripts/lib.sh`), and the operator deploy scales them back up.
 
 ## Keycloak
 
@@ -269,7 +270,7 @@ All settings are in `values/keycloak-common.yaml`, plus a small file per site.
 | `KC_FEATURES=multi-site` | Needed for `cache-remote-host`. Keycloak then keeps the replicated caches in the external Infinispan. |
 | `KC_CACHE_REMOTE_HOST=infinispan.keycloak.svc.cluster.local`, port 11222 | The **site-local** Infinispan. Keycloak never talks to the other site's Infinispan. Infinispan replicates. |
 | `KC_CACHE_REMOTE_USERNAME/PASSWORD` | Hot Rod credentials, from Secret `keycloak-secrets`. |
-| `KC_CACHE_REMOTE_TLS_ENABLED=false` | Lab only. The default is `true`. |
+| `KC_CACHE_REMOTE_TLS_ENABLED=true`, `KC_TRUSTSTORE_PATHS=…/infinispan-ca/ca.crt` | Hot Rod over TLS (see "Hot Rod TLS" below). |
 | `KC_CACHE_REMOTE_BACKUP_SITES=<peer>` | Tells Keycloak which site the external Infinispan backs up to. |
 | `cache.stack: custom`, no `KC_CACHE_STACK` | With `multi-site`, Keycloak 26.8 **turns JGroups off**: its embedded caches (realms, users, keys) are local to each pod, and everything that must be shared lives in the external Infinispan. Invalidations go through the replicated `work` cache. So there is no embedded cluster, no discovery to configure, and the shared database (the default `jdbc-ping` stack) cannot pull pods of the two sites into one cluster. `custom` just stops the chart from adding its own discovery settings. (An earlier version of this lab set the `kubernetes` stack with DNS_PING here. That was unnecessary.) |
 | `KC_HOSTNAME=http://localhost:18080` | The public URL is the load balancer, so URLs are the same whichever site answers. |
@@ -309,13 +310,40 @@ For production, consider:
 | **charts/xsite-gossip-router** (in this repo, layout A) | No upstream chart deploys a standalone GossipRouter. It is a small chart: a 1-replica Deployment, a Service, and `expose.type` = `Route` (OpenShift), `IngressRouteTCP` (Traefik), `NodePort` or `LoadBalancer`. It runs under OpenShift's `restricted-v2` SCC (no fixed UID). |
 | Infinispan Operator | Its cross-site setup needs each cluster to reach the other's exposed GossipRouter, which the external layout rules out. It fits layout A's shape: `LAYOUT=operator` runs it (with a static peer URL, so no access to the peer's API server). On OpenShift it is the Red Hat supported way (Data Grid Operator); see OPENSHIFT.md. |
 
+## Hot Rod TLS between Keycloak and Infinispan (all layouts)
+
+Keycloak reaches its site's Infinispan on port 11222 over TLS in every
+layout. That port serves Hot Rod **and** REST, so the REST API (the
+scripts, the probes, the CLI) is HTTPS too.
+
+| Piece | Helm layouts | `LAYOUT=operator` |
+|---|---|---|
+| Server certificate | `.certs/hotrod-<site>.p12` (alias `server`), from the lab CA. SANs: `infinispan`, `infinispan.keycloak`, `infinispan.keycloak.svc`, `infinispan.keycloak.svc.cluster.local` | the same |
+| In Infinispan | Secret `infinispan-endpoint-tls` → `deploy.ssl.endpointSecretName` (mounted at `/etc/encrypt/endpoint`), plus `serverIdentities.ssl` on the `default` realm. The chart switches its probes to HTTPS. | the same Secret → `security.endpointEncryption: {type: Secret, certSecretName}` (keys `keystore.p12`, `alias`, `password`; mounted at `/etc/encrypt/keystore`) |
+| In Keycloak | `KC_CACHE_REMOTE_TLS_ENABLED=true`; Secret `infinispan-ca` mounted, `KC_TRUSTSTORE_PATHS` points at it | `cache-remote-tls-enabled: true`; `spec.truststores` → Secret `infinispan-ca` |
+
+How Keycloak checks the server (Keycloak 26.8.2 and its Hot Rod client
+16.0.15, from the source):
+
+- It sends `cache-remote-host` as the **SNI** name, and the client's host
+  name check is on by default. The check runs against that SNI name, **also
+  when the client connects to the pods' IPs** from the cluster topology. So
+  one certificate with the Service names covers every pod. No pod IPs or pod
+  names are needed in the SANs.
+- Trust comes from Keycloak's system trust store: the JDK's CAs, plus
+  `truststore-paths`, plus (when the files exist) the Kubernetes CA and the
+  **OpenShift service CA**. On OpenShift, a service-CA certificate on the
+  Infinispan Service is therefore trusted with no Keycloak settings at all
+  (see docs/OPENSHIFT.md).
+- Keycloak still authenticates with a password (no client certificate).
+
 ## Production gaps (lab simplifications)
 
-- **TLS everywhere**: layout A already encrypts JGroups (local cluster and
-  cross-site) and the GossipRouters, with client certificates. Still off in
-  both layouts: the Hot Rod endpoint between Keycloak and Infinispan
-  (`cache-remote-tls-enabled`, plus `deploy.ssl.endpointSecretName` on the
-  chart), and HTTPS at the LB. The external layout has no TLS at all.
+- **TLS everywhere**: Hot Rod between Keycloak and Infinispan is TLS in all
+  layouts. Layout A and the operator layout also encrypt the cross-site path
+  (and layout A the local Infinispan cluster), with client certificates on
+  the routers. Still off: HTTPS at the LB and to Keycloak, and the external
+  layout's cross-site path.
 - **Certificates**: layout A uses a private CA made with keytool, and the
   keystore password `changeit` is in the values. In production, use
   cert-manager or your PKI with a CA that both sites trust, and keep the

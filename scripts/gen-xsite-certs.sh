@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 # Host-side. Creates a private CA plus PKCS12 keystores for cross-site TLS
-# (layout A), using keytool from the Infinispan image. The host needs no JDK
-# or openssl.
+# (layout A, operators) and for Hot Rod TLS between Keycloak and Infinispan
+# (all layouts), using keytool from the Infinispan image. The host needs no
+# JDK or openssl.
 #
 #   .certs/ca.crt                 CA certificate (PEM)
 #   .certs/truststore.p12         CA only; used by routers and servers to verify peers
 #   .certs/router-site-X.p12      GossipRouter identity for site X (server cert)
 #   .certs/transport-site-X.p12   Infinispan transport identity for site X
 #                                 (client cert to the routers + local cluster TLS)
+#   .certs/hotrod-site-X.p12      Infinispan endpoint identity for site X (Hot Rod
+#                                 and REST on 11222), alias "server". Keycloak
+#                                 checks it against cache-remote-host, so it
+#                                 covers the infinispan Service names.
 #
 # The router certificate must cover the route host, since the client
 # connects to that name. On OpenShift, both clusters must trust the same CA,
 # so the per-cluster service CA cannot be used: use this script, your PKI or
 # cert-manager (see openshift/README.md).
 #
-# Usage: scripts/gen-xsite-certs.sh   (idempotent; delete the output dir to rotate)
+# Usage: scripts/gen-xsite-certs.sh   (idempotent: creates only missing files;
+#        delete the output dir to rotate everything)
 #
 # Environment (all optional; defaults are the k3s lab's):
 #   CERTS_DIR                  output directory              (.certs)
@@ -35,8 +41,8 @@ HOST_B=${XSITE_ROUTE_HOST_SITE_B:-xsite-router-$NS.apps.site-b.lab}
 IMAGE=${INFINISPAN_IMAGE:-quay.io/infinispan/server:16.0.16}
 ENGINE=${CONTAINER_ENGINE:-podman}
 
-if [[ -f "$CERTS_DIR/truststore.p12" ]]; then
-  echo "==> $CERTS_DIR/ already exists (delete it to regenerate)"; exit 0
+if [[ -f "$CERTS_DIR/hotrod-site-b.p12" ]]; then
+  echo "==> $CERTS_DIR/ is complete (delete it to regenerate)"; exit 0
 fi
 mkdir -p "$CERTS_DIR"
 CERTS_ABS=$(cd "$CERTS_DIR" && pwd)
@@ -48,15 +54,20 @@ set -euo pipefail
 KT=/usr/lib/jvm/default-java/bin/keytool
 cd /certs
 
-$KT -genkeypair -keystore ca.p12 -storetype PKCS12 -storepass "$PASS" -alias ca \
-    -dname "CN=keycloak-xsite-lab-ca" -keyalg RSA -keysize 3072 -validity 3650 \
-    -ext bc:c -ext KU=keyCertSign,cRLSign
-$KT -exportcert -keystore ca.p12 -storepass "$PASS" -alias ca -rfc -file ca.crt
-$KT -importcert -keystore truststore.p12 -storetype PKCS12 -storepass "$PASS" \
-    -alias ca -file ca.crt -noprompt
+# Only what is missing: an existing CA is kept, so certificates issued
+# earlier stay valid.
+if [[ ! -f ca.p12 ]]; then
+  $KT -genkeypair -keystore ca.p12 -storetype PKCS12 -storepass "$PASS" -alias ca \
+      -dname "CN=keycloak-xsite-lab-ca" -keyalg RSA -keysize 3072 -validity 3650 \
+      -ext bc:c -ext KU=keyCertSign,cRLSign
+  $KT -exportcert -keystore ca.p12 -storepass "$PASS" -alias ca -rfc -file ca.crt
+  $KT -importcert -keystore truststore.p12 -storetype PKCS12 -storepass "$PASS" \
+      -alias ca -file ca.crt -noprompt
+fi
 
 issue() {   # issue <keystore-name> <alias> <CN> <SAN list>
   local ks=$1 alias=$2 cn=$3 san=$4
+  [[ -f "$ks.p12" ]] && return 0
   $KT -genkeypair -keystore "$ks.p12" -storetype PKCS12 -storepass "$PASS" -alias "$alias" \
       -dname "CN=$cn" -keyalg RSA -keysize 2048 -validity 825
   $KT -certreq -keystore "$ks.p12" -storepass "$PASS" -alias "$alias" \
@@ -73,6 +84,8 @@ for s in site-a site-b; do
     "dns:xsite-router,dns:xsite-router.$NS.svc,dns:xsite-router.$NS.svc.cluster.local,dns:infinispan-site,dns:infinispan-site.$NS.svc,dns:infinispan-site.$NS.svc.cluster.local,dns:${!host_var}"
   issue "transport-$s" transport "infinispan.$s" \
     "dns:infinispan.$NS.svc.cluster.local,dns:*.infinispan-ping.$NS.svc.cluster.local"
+  issue "hotrod-$s" server "infinispan.$NS.svc" \
+    "dns:infinispan,dns:infinispan.$NS,dns:infinispan.$NS.svc,dns:infinispan.$NS.svc.cluster.local"
 done
 chmod 644 /certs/*
 EOS

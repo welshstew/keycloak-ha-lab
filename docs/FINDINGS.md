@@ -17,7 +17,9 @@ Infinispan Helm chart 0.9.0, keycloakx chart 7.4.0, Infinispan Operator
 ## Test results
 
 `./lab.sh verify` runs the isolation checks, the per-cache cross-site
-status, the layout-specific TLS checks, a REST write in site-a read back in
+status, the layout-specific TLS checks, the Hot Rod TLS checks (the 11222
+connector is TLS, plain HTTP is refused, and every connection from a Keycloak
+pod uses TLS, as Infinispan's connection list reports it), a REST write in site-a read back in
 site-b, and 10 browser-style logins (authorization code + PKCE) through the
 round-robin load balancer. `./lab.sh failover` stops both k3s nodes of
 site-a, measures the time until logins work again, restores site-a, and runs
@@ -29,7 +31,8 @@ site-a, measures the time until logins work again, restores site-a, and runs
 | Cross-site status | 4/4 caches `online`, both directions | 4/4 `online` | 4/4 `online` | not run |
 | TLS on the cross-site path | off | routers `TLSv1.3`, client certificates required; `ISPN080060` (transport TLS) in all 4 Infinispan pods | operator-created routers `TLSv1.3`, `-tls_client_auth need` | Infinispan overlay (password from `${env.XSITE_TLS_PASSWORD}`) tested on k3s: `ISPN080060` in all 4 pods, 10/10 logins |
 | Logins through the LB | 10/10, all spanning both sites | 10/10, all spanning both sites | 10/10, all spanning both sites | not run |
-| Site-a lost, logins working again | **29 s** (`takeOffline.minWait: 10000`), **145 s** (`minWait: 60000`) | **33 s** | **31 s** | not run |
+| TLS between Keycloak and Infinispan (Hot Rod) | `ISPN080018 … https://0.0.0.0:11222, TLS`; plain HTTP refused; 4/4 Keycloak connections per site `TLSv1.3` `TLS_AES_256_GCM_SHA384` | the same, together with transport TLS | the same (operator `endpointEncryption: Secret`) | Secrets and values updated; not run |
+| Site-a lost, logins working again | **29 s** (`takeOffline.minWait: 10000`), **145 s** (`minWait: 60000`); **27 s** with Hot Rod TLS | **33 s** | **31 s**; **32 s** with Hot Rod TLS | not run |
 | During the outage | 5/5 logins, site-b alone | 5/5 | 5/5 | not run |
 | After restoring site-a | bring-online + push-state HTTP 200, 6/6 logins | 6/6 | 6/6 | not run |
 | Switching layouts | each switch (external → in-cluster → operator → external) followed by a full verify: pass | | | |
@@ -160,8 +163,9 @@ with `failurePolicy: FAIL` fails, and so does the login.
     LoadBalancer and, on OpenShift, Route), so the lab adds the Traefik route
     by hand. One Secret can hold all three stores (per-store `filename` and
     `alias`, shared `password` key).
-19. **The operator encrypts only the cross-site path.** Layout A's
-    `transport` realm also encrypts the local Infinispan cluster.
+19. **Of the JGroups traffic, the operator encrypts only the cross-site
+    path.** Layout A's `transport` realm also encrypts the local Infinispan
+    cluster. (Hot Rod TLS is separate: see findings 26–31.)
 20. **Waiting on operator resources needs care.** Right after an apply,
     `kubectl wait --for=condition=Ready` on `Keycloak` can see the previous
     version's status; wait for `status.observedGeneration ==
@@ -185,6 +189,46 @@ with `failurePolicy: FAIL` fails, and so does the login.
 25. **k3s nodes need a persistent `/etc/rancher/node`.** A recreated agent
     otherwise gets "Node password rejected". Kubelet `eviction-hard` at 1 GiB
     avoids early DiskPressure evictions on the podman machine's disk.
+
+### Hot Rod TLS (Keycloak → Infinispan)
+
+26. **One certificate with the Service names covers every pod.** Keycloak
+    26.8.2 sends `cache-remote-host` as the SNI name, and the Hot Rod client
+    (16.0.15) checks host names by default. It checks the **SNI name**, also
+    for the direct connections to pod IPs that it learns from the cluster
+    topology: the TLS engine is created with the SNI name as its peer host.
+    *Checked:* the sources (`DefaultCacheRemoteConfigProviderFactory`,
+    `SslConfigurationBuilder`, `ChannelInitializer`), then 4/4 TLS
+    connections per site with a certificate that names only
+    `infinispan[.keycloak[.svc[.cluster.local]]]`.
+27. **TLS on 11222 covers REST too.** Hot Rod and REST share the single-port
+    connector, so the scripts, the probes and the CLI need HTTPS. The chart
+    switches its probes to HTTPS by itself when the `default` realm has a
+    server identity. Metrics (11223) stay plain HTTP.
+28. **Keycloak trusts the OpenShift service CA by itself**
+    (`truststore-kubernetes-enabled`, default `true`, adds
+    `service-ca.crt`). And on OpenShift, the Infinispan Operator uses the
+    service CA for the endpoint **by default** when `endpointEncryption` sets
+    no source. So the lab manifest's earlier `endpointEncryption: {type:
+    None}` would have turned off TLS that OpenShift gives for free. Checked
+    in the operator source (`ApplyEndpointEncryptionSettings`) and the
+    Keycloak guide.
+29. **Restarting Keycloak before upgrading it can block the rollout.** The
+    deploy restarted Keycloak (to re-register its schema) before the Helm
+    upgrade. The restarted pod still had TLS off, could not connect to the
+    now-TLS Infinispan, and crash-looped. A StatefulSet does not replace a
+    broken pod during a rolling update, so site-b never got the new
+    settings. Now the deploy upgrades first and restarts only if the
+    upgrade did not roll Keycloak.
+30. **A backup can go offline while TLS is switched on.** During the
+    Infinispan rollout, writes from Keycloak still on the old setting fail,
+    and `takeOffline` took `work` offline. The deploy's `wait_xsite_online`
+    brought it back.
+31. **The lab is short of memory.** With two clusters of Keycloak and
+    Infinispan, plus other workloads in the same podman machine, a Keycloak
+    pod failed its startup probe and was restarted (exit 143), with about
+    700 MiB free. The idle OLM and operators used about 0.3 GiB per cluster.
+    Helm deploys now scale them to zero (`operators_idle`).
 
 ## Corrections to earlier versions of this lab
 
@@ -231,8 +275,10 @@ with `failurePolicy: FAIL` fails, and so does the login.
   balancer have not run on OpenShift.
 - **The Data Grid and RHBK Operators** (the Red Hat builds), and newer
   upstream operator versions (`Cache` `v2beta1`).
-- **Hot Rod TLS** between Keycloak and Infinispan, and HTTPS end to end: off
-  in all layouts.
+- **HTTPS to Keycloak** (between the LB and Keycloak): off in all layouts.
+  Hot Rod TLS is on and tested since 2026-12-09.
+- **Hot Rod TLS with the OpenShift service CA** (the default there with the
+  operator): documented from the sources, not run.
 - **Load and long-running behaviour:** only functional tests and one site
   failure per layout. No load test, no long-lived connection test through
   Traefik or the OpenShift router, and no partial failures (one node, one

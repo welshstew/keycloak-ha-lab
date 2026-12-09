@@ -38,6 +38,12 @@ spec:
   # also have to admit HAProxy's NodePort traffic; see docs for OpenShift.
   networkPolicy:
     enabled: false
+  # The CA of this site's Infinispan endpoint certificate. The operator mounts
+  # it under /opt/keycloak/conf/truststores and adds it to KC_TRUSTSTORE_PATHS.
+  truststores:
+    infinispan-ca:
+      secret:
+        name: infinispan-ca
   additionalOptions:
     # ---- external Infinispan for this site (multi-site)
     - name: cache-remote-host
@@ -45,7 +51,7 @@ spec:
     - name: cache-remote-port
       value: "11222"
     - name: cache-remote-tls-enabled
-      value: "false"                         # lab only, as in the Helm layouts
+      value: "true"                          # SNI + certificate checked against cache-remote-host
     - name: cache-remote-username
       secret: { name: keycloak-secrets, key: ispn-username }
     - name: cache-remote-password

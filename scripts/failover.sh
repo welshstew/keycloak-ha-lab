@@ -57,9 +57,8 @@ tb bash -c '
   # offline again (a write that hit site-a while it was still settling).
   for attempt in 1 2 3; do
     for action in bring-online start-push-state; do
-      k site-b -n keycloak exec infinispan-0 -c infinispan -- curl -s -o /dev/null -w "  site-b: $action -> HTTP %{http_code}\n" \
-        --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" -X POST \
-        "http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=$action"
+      ispn_curl site-b "/rest/v2/container/x-site/backups/site-a?action=$action" \
+        -o /dev/null -w "  site-b: $action -> HTTP %{http_code}\n" -X POST
     done
     sleep 20
     st=$(ispn_rest site-b /rest/v2/container/x-site/backups)

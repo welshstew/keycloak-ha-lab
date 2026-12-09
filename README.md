@@ -22,6 +22,7 @@ clusters in podman, as a local demo. There are four ways to run it:
 | How the peer site reaches a router | it does not: both sites connect **out** to the shared routers | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: Traefik `IngressRouteTCP` | SNI passthrough on 443: OpenShift `Route` |
 | Traffic between the sites | none | TCP 443 to the peer's ingress (the `wan` container) | the same as layout A | TCP 443 to the peer's ingress VIP |
 | TLS on the cross-site path | off | on, client certificates required | on, client certificates required | on, client certificates required |
+| TLS between Keycloak and Infinispan (Hot Rod) | on | on | on | on (lab CA, or the OpenShift service CA) |
 | Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
 | Tested ([details](docs/FINDINGS.md#test-results)) | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | full: isolation, logins, failover (31 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
 
@@ -226,7 +227,9 @@ LAYOUT=operator ./lab.sh failover
 
 The first `deploy` takes longer: it pulls the OperatorHub.io catalog image
 and the operator images. Switching away from it removes the operator-managed
-Infinispan and Keycloak. OLM and the operators stay installed, idle.
+Infinispan and Keycloak. OLM and the operators stay installed but are
+scaled to zero, to save memory. `LAYOUT=operator ./lab.sh deploy` scales
+them back up.
 
 ## Quick start: OpenShift
 
@@ -284,8 +287,9 @@ scripts/                      lab scripts, run in the toolbox (deploy, verify, s
 docs/                         findings and results, architecture, runbook, OpenShift design notes, troubleshooting
 ```
 
-> **The lab is not production.** In the external layout, TLS is off
-> everywhere. In layout A, TLS is on for the cross-site path and the
-> Infinispan cluster, but still off for Hot Rod and HTTP. The credentials are
+> **The lab is not production.** Hot Rod between Keycloak and Infinispan is
+> TLS in every layout. The cross-site path is TLS in layout A and the
+> operator layout, but off in the external layout. HTTP to Keycloak is
+> plain. The credentials are
 > defaults, and PostgreSQL is a single container. See "Production gaps" in
 > docs/ARCHITECTURE.md, and "Before production" in openshift/README.md.

@@ -39,6 +39,13 @@ deploy:
   expose:
     type: ""
 
+  # Hot Rod TLS: the chart mounts this Secret at /etc/encrypt/endpoint
+  # (keystore.p12, ca.crt; created by scripts/lib.sh from .certs/). The
+  # server identity on the "default" realm below turns on TLS for port
+  # 11222, Hot Rod AND REST, and the chart then switches its probes to HTTPS.
+  ssl:
+    endpointSecretName: infinispan-endpoint-tls
+
   infinispan:
     jgroups:
       stacks:
@@ -63,6 +70,37 @@ deploy:
               cluster: xsite
               remoteSite:
                 name: SET-PER-SITE
+
+    server:
+      security:
+        # Helm replaces lists instead of merging them, so this repeats the
+        # chart's two default realms and adds the TLS server identity to
+        # "default" (the realm of the Hot Rod/REST endpoint). Layout files
+        # that replace this list again must keep the same identity.
+        securityRealms:
+          - name: default
+            propertiesRealm:
+              groupProperties:
+                path: groups.properties
+              groupsAttribute: Roles
+              userProperties:
+                path: users.properties
+            serverIdentities:
+              ssl:
+                keystore:
+                  path: /etc/encrypt/endpoint/keystore.p12
+                  alias: server
+                  # Lab password, matching scripts/gen-xsite-certs.sh.
+                  password: changeit
+          - name: metrics
+            propertiesRealm:
+              groupProperties:
+                path: metrics-groups.properties
+                relativeTo: infinispan.server.config.path
+              groupsAttribute: Roles
+              userProperties:
+                path: metrics-users.properties
+                relativeTo: infinispan.server.config.path
 
     cacheContainer:
       transport:

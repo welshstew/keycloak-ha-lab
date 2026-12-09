@@ -139,6 +139,7 @@ OpenShift, the Red Hat builds use the same APIs. The changes from the lab's
 | OLM installed from its GitHub release; Subscription to `operatorhubio-catalog` | OLM is built in. Subscribe to **Data Grid** and **Red Hat build of Keycloak** from `redhat-operators` (or the community `infinispan` / `keycloak-operator` packages from `community-operators`) |
 | `Infinispan`: `sites.local.expose.type: ClusterIP` + a hand-made Traefik `IngressRouteTCP` | `expose.type: Route`: **the operator creates the passthrough Route itself**. Set `routeHostName` if you want a fixed host. |
 | `locations[].url: infinispan+xsite://<peer route host>:443` | The same (no access to the peer's API server needed). Alternative: `openshift://api.<peer>:6443` + a service-account token Secret, so the operator finds the peer's Route by itself, but each cluster then needs the other's API server. |
+| `endpointEncryption: {type: Secret}` (Hot Rod TLS) + Keycloak `truststores` | `endpointEncryption: {type: Service, certServiceName: service.beta.openshift.io}`. Keycloak trusts the service CA by itself, so drop `truststores` (see "Hot Rod TLS with the service CA") |
 | `encryption` from the `xsite-tls` Secret (keytool CA) | The same fields. The certificates still come from a CA that both clusters trust. |
 | `Cache` `v2alpha1` (operator 2.5.x) | Use the version your Data Grid Operator serves (`oc get crd caches.infinispan.org -o yaml`): the Keycloak guide uses `v2beta1`. |
 | `Keycloak`: `http.httpEnabled`, `ingress.enabled: false`, `networkPolicy.enabled: false`, NodePort Service for HAProxy | `http.tlsSecret` (or the service-CA), `ingress.enabled: true` or your own Route for the global host name, and keep the operator's NetworkPolicy on. |
@@ -149,6 +150,40 @@ OpenShift, the Red Hat builds use the same APIs. The changes from the lab's
 local. So the operator's default cache stack (`jdbc-ping` on the shared
 database) does not make the two sites' pods try to cluster. The Keycloak
 multi-site guide's `Keycloak` example sets no cache stack either.
+
+## Hot Rod TLS with the service CA
+
+Keycloak and its Infinispan are in the same cluster, so Hot Rod does not
+need the CA both sites share. OpenShift's **service CA** can issue the
+Infinispan endpoint certificate:
+
+- **Keycloak needs nothing.** With `truststore-kubernetes-enabled` (default
+  `true`), Keycloak 26.8 adds
+  `/var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt` to its trust
+  store by itself. Only `cache-remote-tls-enabled: true` stays (also the
+  default).
+- **With the Data Grid / Infinispan Operator this is the default**: when
+  the cluster has the service CA and `endpointEncryption` sets no source, the
+  operator uses `type: Service` with `certServiceName:
+  service.beta.openshift.io` and the Secret `<name>-cert-secret` (operator
+  source, `ApplyEndpointEncryptionSettings`). OpenShift issues and rotates
+  the certificate. The Keycloak multi-site guide relies on this: its
+  `Infinispan` example sets no `endpointEncryption`, and it notes that
+  Keycloak's trust store already holds `service-ca.crt`. So on OpenShift,
+  **remove** the lab's `endpointEncryption` block. Do not set `type: None`,
+  which turns TLS off.
+- **With the Helm chart**: the service CA writes `tls.crt` and `tls.key` as
+  separate files. The chart's TLS setting wants a keystore, so this repo
+  uses `hotrod-<site>.p12` from its own CA instead (`openshift/deploy.sh`
+  creates the Secrets). If you prefer the service CA with the chart, annotate
+  the Service (`service.beta.openshift.io/serving-cert-secret-name`), and
+  build a keystore from the two files, for example with an init container.
+
+Whichever CA you use, the certificate must name the Service Keycloak
+connects to (`cache-remote-host`, here
+`infinispan.keycloak.svc.cluster.local`). The Hot Rod client checks that
+name for every connection, including those to pod IPs, so no pod names are
+needed.
 
 ## An alternative to consider: Keycloak multi-cluster v2 (no external Infinispan)
 

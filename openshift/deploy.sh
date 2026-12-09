@@ -34,8 +34,12 @@ k()   { local s=$1; shift; "$KUBECTL" --context "$(ctx "$s")" "$@"; }
 h()   { local s=$1; shift; helm --kube-context "$(ctx "$s")" "$@"; }
 peer() { [[ $1 == site-a ]] && echo site-b || echo site-a; }
 ispn_rest() {   # ispn_rest <site> <path>: REST call inside infinispan-0
+  # HTTPS (Hot Rod TLS covers the whole port), checked against the CA and the
+  # Service name, which is resolved to the pod itself.
   k "$1" -n "$NS" exec infinispan-0 -c infinispan -- \
-    curl -s --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" "http://localhost:11222$2"
+    curl -s --cacert /etc/encrypt/endpoint/ca.crt \
+      --resolve "infinispan.$NS.svc.cluster.local:11222:127.0.0.1" \
+      --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" "https://infinispan.$NS.svc.cluster.local:11222$2"
 }
 
 # helm arguments per release and site: the single source for install and render
@@ -64,13 +68,14 @@ preflight() {
     [[ "$host" == "${!var}" ]] || die "$s: route host '$host' in openshift/values/$s/gossip-router.yaml differs from $var='${!var}'"
     ok "$s: context $(ctx "$s"), router route host $host"
   done
-  if [[ ! -f "$CERTS_DIR/truststore.p12" ]]; then
-    log "No $CERTS_DIR/: creating a private CA and keystores (scripts/gen-xsite-certs.sh)"
+  if [[ ! -f "$CERTS_DIR/hotrod-site-b.p12" ]]; then
+    # Creates only what is missing (an older dir gains the Hot Rod keystores).
+    log "Creating the missing CA/keystores in $CERTS_DIR/ (scripts/gen-xsite-certs.sh)"
     CERTS_DIR="$CERTS_DIR" XSITE_ROUTE_HOST_SITE_A="$XSITE_ROUTE_HOST_SITE_A" \
       XSITE_ROUTE_HOST_SITE_B="$XSITE_ROUTE_HOST_SITE_B" XSITE_TLS_PASSWORD="$XSITE_TLS_PASSWORD" \
       scripts/gen-xsite-certs.sh >/dev/null
   fi
-  for f in truststore.p12 router-site-a.p12 router-site-b.p12 transport-site-a.p12 transport-site-b.p12; do
+  for f in ca.crt truststore.p12 router-site-a.p12 router-site-b.p12 transport-site-a.p12 transport-site-b.p12 hotrod-site-a.p12 hotrod-site-b.p12; do
     [[ -f "$CERTS_DIR/$f" ]] || die "missing $CERTS_DIR/$f"
   done
   ok "certificates in $CERTS_DIR"
@@ -97,7 +102,15 @@ user create monitor -p ${ISPN_PASSWORD}-monitor --users-file metrics-users.prope
     --from-file=transport.p12="$CERTS_DIR/transport-$s.p12" \
     --from-file=truststore.p12="$CERTS_DIR/truststore.p12" \
     --from-literal=password="$XSITE_TLS_PASSWORD"
-  ok "$s: namespace $NS and secrets (infinispan-identities, keycloak-db, keycloak-secrets, xsite-tls)"
+  # Hot Rod TLS between Keycloak and Infinispan (same cluster): the endpoint
+  # keystore, and the CA alone for Keycloak's trust store.
+  apply_secret infinispan-endpoint-tls \
+    --from-file=keystore.p12="$CERTS_DIR/hotrod-$s.p12" \
+    --from-file=ca.crt="$CERTS_DIR/ca.crt" \
+    --from-literal=alias=server \
+    --from-literal=password="$XSITE_TLS_PASSWORD"
+  apply_secret infinispan-ca --from-file=ca.crt="$CERTS_DIR/ca.crt"
+  ok "$s: namespace $NS and secrets (infinispan-identities, keycloak-db, keycloak-secrets, xsite-tls, infinispan-endpoint-tls, infinispan-ca)"
   if [[ "${APPLY_NETWORK_POLICIES:-false}" == true ]]; then
     k "$s" -n "$NS" apply -f openshift/manifests/networkpolicy.yaml >/dev/null
     ok "$s: network policies"
@@ -145,20 +158,29 @@ deploy() {
   done
 
   # Keycloak registers its protobuf schema with Infinispan only when it
-  # starts. If the Infinispan cluster was replaced as a whole, restart it.
-  for s in "${SITES[@]}"; do
-    new=$(k "$s" -n "$NS" get statefulset infinispan -o jsonpath='{.status.updateRevision}')
-    old_var="rev_${s//-/_}"; old=${!old_var}
-    if [[ -n "$old" && "$old" != "$new" ]] && k "$s" -n "$NS" get statefulset keycloak >/dev/null 2>&1; then
-      k "$s" -n "$NS" rollout restart statefulset/keycloak >/dev/null
-      ok "$s: Infinispan changed: restarting Keycloak to re-register its schema"
-    fi
-  done
-
+  # starts, so it must (re)start after Infinispan was replaced. Upgrade it
+  # FIRST and restart only if the upgrade did not roll it: a restart before
+  # the upgrade starts pods with the old settings, which may crash-loop
+  # against the new Infinispan (e.g. TLS just switched on) and block the
+  # StatefulSet's rolling update.
   for s in "${SITES[@]}"; do   # site-a first: one Keycloak creates or migrates the DB schema
     log "Keycloak (codecentric/keycloakx) in $s"
+    local kc_old kc_gen new old_var old i
+    kc_old=$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.updateRevision}' 2>/dev/null || true)
     # shellcheck disable=SC2046
     h "$s" upgrade --install keycloak $(keycloak_args "$s") -n "$NS" >/dev/null
+    new=$(k "$s" -n "$NS" get statefulset infinispan -o jsonpath='{.status.updateRevision}')
+    old_var="rev_${s//-/_}"; old=${!old_var}
+    if [[ -n "$kc_old" && -n "$old" && "$old" != "$new" ]]; then
+      kc_gen=$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.metadata.generation}')
+      for i in $(seq 1 12); do
+        [[ "$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.observedGeneration}')" == "$kc_gen" ]] && break; sleep 1
+      done
+      if [[ "$(k "$s" -n "$NS" get statefulset keycloak -o jsonpath='{.status.updateRevision}')" == "$kc_old" ]]; then
+        k "$s" -n "$NS" rollout restart statefulset/keycloak >/dev/null
+        ok "$s: Infinispan changed: restarting Keycloak to re-register its schema"
+      fi
+    fi
     k "$s" -n "$NS" rollout status statefulset/keycloak --timeout=15m >/dev/null
     ok "$s: Keycloak ready; health: https://$(k "$s" -n "$NS" get route keycloak-health -o jsonpath='{.spec.host}')/health/ready"
   done

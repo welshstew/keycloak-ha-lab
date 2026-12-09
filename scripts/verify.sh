@@ -45,15 +45,36 @@ if [[ "$LAYOUT" == operator ]]; then
   done
 fi
 
+log "Hot Rod TLS between Keycloak and Infinispan"
+for s in "${SITES[@]}"; do
+  # 1. The server: port 11222 (Hot Rod + REST) is a TLS connector.
+  # (grep -c, not -q: -q stops reading early, kubectl gets SIGPIPE, and
+  # pipefail turns that into a false failure)
+  if [[ $(k "$s" -n "$NS" logs infinispan-0 -c infinispan | grep -c 'ISPN080018: Connector SinglePort \[binding=default, address=https://0.0.0.0:11222, TLS') -gt 0 ]]; then
+    ok "$s: Infinispan 11222 is TLS (Hot Rod + REST)"
+  else bad "$s: Infinispan 11222 is not a TLS connector"; rc=1; fi
+  # 2. Plain HTTP is refused.
+  code=$(k "$s" -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null -w '%{http_code}' http://localhost:11222/rest/v2/container/health/status 2>/dev/null || true)
+  if [[ "$code" == 000 ]]; then ok "$s: plain HTTP to 11222 refused"; else bad "$s: plain HTTP to 11222 answered $code"; rc=1; fi
+  # 3. Keycloak's Hot Rod connections, as the servers see them: every one
+  #    from a Keycloak pod must be TLS.
+  ips=$(k "$s" -n "$NS" get pods -l 'app.kubernetes.io/name in (keycloak,keycloakx)' -o jsonpath='{.items[*].status.podIP}' 2>/dev/null)
+  [[ -z "$ips" ]] && ips=$(k "$s" -n "$NS" get pods -l app=keycloak -o jsonpath='{.items[*].status.podIP}')
+  conns=$(ispn_curl "$s" "/rest/v2/server/connections?global=true" \
+    | jq -c --arg ips " $ips " '[.[] | select((.["remote-address"] | sub("^/";"") | sub(":[0-9]+$";"")) as $ip | $ips | contains(" " + $ip + " "))]')
+  total=$(jq length <<<"$conns"); tls=$(jq '[.[] | select(.["ssl-protocol"] // "" | startswith("TLSv1."))] | length' <<<"$conns")
+  proto=$(jq -r '[.[] | .["ssl-protocol"] + " " + .["ssl-cipher-suite"]] | unique | join(", ")' <<<"$conns")
+  if [[ $total -gt 0 && $tls -eq $total ]]; then ok "$s: $tls/$total Keycloak connections use TLS ($proto)"
+  else bad "$s: $tls/$total Keycloak connections use TLS"; rc=1; fi
+done
+
 log "Infinispan replication: write in site-a, read in site-b"
 key="verify-$(date +%s)"
-k site-a -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
-  -X PUT -H 'Content-Type: text/plain' -d "written-in-site-a" "http://localhost:11222/rest/v2/caches/work/${key}"
-got=$(k site-b -n "$NS" exec infinispan-0 -c infinispan -- curl -s --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
-  -H 'Accept: text/plain' "http://localhost:11222/rest/v2/caches/work/${key}")
+ispn_curl site-a "/rest/v2/caches/work/${key}" -o /dev/null \
+  -X PUT -H 'Content-Type: text/plain' -d "written-in-site-a"
+got=$(ispn_curl site-b "/rest/v2/caches/work/${key}" -H 'Accept: text/plain')
 if [[ "$got" == "written-in-site-a" ]]; then ok "site-b read '$got'"; else bad "site-b read '$got'"; rc=1; fi
-k site-a -n "$NS" exec infinispan-0 -c infinispan -- curl -s -o /dev/null --digest -u "${ISPN_USERNAME}:${ISPN_PASSWORD}" \
-  -X DELETE "http://localhost:11222/rest/v2/caches/work/${key}"
+ispn_curl site-a "/rest/v2/caches/work/${key}" -o /dev/null -X DELETE
 
 log "HAProxy backends"
 curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'

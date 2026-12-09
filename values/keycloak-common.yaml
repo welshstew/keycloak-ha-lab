@@ -61,15 +61,31 @@ extraEnv: |
     value: {{ .Values.lab.infinispanHost | quote }}
   - name: KC_CACHE_REMOTE_PORT
     value: "11222"
-  # Lab only. In production, enable TLS on the Infinispan endpoint and here.
+  # Hot Rod over TLS. Keycloak sends cache-remote-host as the SNI name and
+  # checks the server certificate against it (also when the client later
+  # connects to the pods' IPs), with its default trust store plus the CA
+  # below. On OpenShift, Keycloak also trusts the service CA by itself.
   - name: KC_CACHE_REMOTE_TLS_ENABLED
-    value: "false"
+    value: "true"
+  - name: KC_TRUSTSTORE_PATHS
+    value: /opt/keycloak/conf/truststores/infinispan-ca/ca.crt
   - name: KC_CACHE_REMOTE_USERNAME
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-username } }
   - name: KC_CACHE_REMOTE_PASSWORD
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-password } }
   - name: KC_CACHE_REMOTE_BACKUP_SITES
     value: {{ .Values.lab.backupSites | quote }}
+
+# The CA that signed this site's Infinispan endpoint certificate
+# (Secret infinispan-ca, created by scripts/lib.sh from .certs/ca.crt).
+extraVolumes: |
+  - name: infinispan-ca
+    secret:
+      secretName: infinispan-ca
+extraVolumeMounts: |
+  - name: infinispan-ca
+    mountPath: /opt/keycloak/conf/truststores/infinispan-ca
+    readOnly: true
 
 # Free-form values that extraEnv reads (keycloakx tpl-renders extraEnv).
 lab:

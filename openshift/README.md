@@ -285,10 +285,11 @@ then carries on alone. When the lost site is back and its pods are ready:
 
 ```sh
 # in the surviving site, for each direction that went offline
-oc -n keycloak exec infinispan-0 -- curl -s --digest -u keycloak:<ispn-pass> -X POST \
-  "http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=bring-online"
-oc -n keycloak exec infinispan-0 -- curl -s --digest -u keycloak:<ispn-pass> -X POST \
-  "http://localhost:11222/rest/v2/container/x-site/backups/site-a?action=start-push-state"
+# (HTTPS: Hot Rod TLS covers port 11222, REST included)
+oc -n keycloak exec infinispan-0 -- curl -s --cacert /etc/encrypt/endpoint/ca.crt --digest -u keycloak:<ispn-pass> -X POST \
+  "https://infinispan.keycloak.svc.cluster.local:11222/rest/v2/container/x-site/backups/site-a?action=bring-online"
+oc -n keycloak exec infinispan-0 -- curl -s --cacert /etc/encrypt/endpoint/ca.crt --digest -u keycloak:<ispn-pass> -X POST \
+  "https://infinispan.keycloak.svc.cluster.local:11222/rest/v2/container/x-site/backups/site-a?action=start-push-state"
 ```
 
 Then put the site back in the global LB. (The lab's `scripts/failover.sh`
@@ -320,10 +321,13 @@ The values are the lab's, with the OpenShift changes on top. Review these:
   1 GiB, Infinispan 768 MiB). Size them for your load. Add pod anti-affinity
   so the two pods of each StatefulSet land on different nodes, and
   PodDisruptionBudgets.
-- **Hot Rod TLS**: Keycloak → Infinispan is plain within the namespace
-  (`KC_CACHE_REMOTE_TLS_ENABLED=false`). The NetworkPolicies restrict it to
-  the namespace. For TLS, enable it on the chart's endpoint and set
-  `KC_CACHE_REMOTE_TLS_ENABLED=true` with a truststore in Keycloak.
+- **Hot Rod TLS** is on (Keycloak → Infinispan, and so Infinispan's REST
+  API): `deploy.sh` makes the Secrets `infinispan-endpoint-tls` (the site's
+  `hotrod-<site>.p12`) and `infinispan-ca` from `$CERTS_DIR`. With your own
+  PKI, issue a server certificate for `infinispan.keycloak.svc` and
+  `infinispan.keycloak.svc.cluster.local`. Alternative with no certificate
+  to manage: the **service CA** (docs/OPENSHIFT.md, "Hot Rod TLS with the
+  service CA").
 - **Route TLS to Keycloak**: `edge` termination, so the last hop inside the
   cluster is HTTP. For `reencrypt`, give Keycloak a service-CA certificate
   (`service.beta.openshift.io/serving-cert-secret-name`) and its HTTPS port.

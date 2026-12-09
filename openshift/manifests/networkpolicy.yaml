@@ -15,8 +15,9 @@ spec:
   policyTypes: [Ingress]
 ---
 # 2. Pods in this namespace talk to each other: Keycloak -> Infinispan Hot
-#    Rod (11222), Keycloak <-> Keycloak JGroups (7800), Infinispan <->
-#    Infinispan JGroups, Infinispan -> the local GossipRouter (7900).
+#    Rod over TLS (11222), Infinispan <-> Infinispan JGroups, Infinispan ->
+#    the local GossipRouter (7900). (Keycloak pods do not talk to each other:
+#    with multi-site, Keycloak runs no JGroups.)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
