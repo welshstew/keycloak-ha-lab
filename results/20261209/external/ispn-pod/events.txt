@@ -1,0 +1,5 @@
+1796859304 k6 start rate=3
+1796859365 killed site-a infinispan-0
+1796859545 nothing to restore (StatefulSet recreates the pod)
+1796859665 k6 done
+1796859691 heal: healthy after 23s

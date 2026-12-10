@@ -1,0 +1,38 @@
+t(s from start)  ok  failed   (10 s buckets; F = fault, R = restore)
+     0     25      0  #########################
+    10     30      0  ##############################
+    20     30      0  ##############################
+    30     30      0  ##############################
+    40     29      0  #############################
+    50     31      0  ###############################
+    60     14      2  ##############xx F
+    70     40      0  ########################################
+    80     24      5  ########################xxxxx
+    90      0     31  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   100      5     26  #####xxxxxxxxxxxxxxxxxxxxxxxxxx
+   110      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   120      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   130      2     28  ##xxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   140      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   150      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   160      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   170      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   180      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   190      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   200      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   210      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   220      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   230      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   240      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx R
+   250      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   260      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   270      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   280      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   290      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   300      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   310      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   320      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   330      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   340      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   350      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   360      0      6  xxxxxx

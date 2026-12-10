@@ -1,0 +1,5 @@
+1796867160 k6 start rate=3
+1796867223 killed site-a infinispan-0
+1796867403 nothing to restore (StatefulSet recreates the pod)
+1796867523 k6 done
+1796867581 heal: healthy after 57s; actions: bring-online + push-state: site-b: backups to site-a 

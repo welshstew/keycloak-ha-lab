@@ -1,0 +1,44 @@
+{
+  "dir": "results/20261209/diag-liveness10/operator/capacity-8",
+  "events": [
+    [
+      0,
+      "k6 start rate=8"
+    ]
+  ],
+  "before": {
+    "ok": 257,
+    "failed": 587,
+    "success_rate": 0.3045,
+    "login_ms_p50": 13683,
+    "login_ms_p95": 20931,
+    "login_ms_p99": 23127,
+    "first_failure_s": 12.0,
+    "last_failure_s": 132.0
+  },
+  "failures_by_step": {
+    "3_token": 57,
+    "2_credentials": 382,
+    "5_logout": 22,
+    "4_refresh": 25,
+    "1_form": 101
+  },
+  "summary": {
+    "iterations": 844,
+    "login_ok": 257,
+    "login_failed": 587,
+    "login_ok_rate": 0.30450236966824645,
+    "cross_site_rate": 0.5756578947368421,
+    "dropped_iterations": 117,
+    "rate": 8,
+    "login_ms": {
+      "avg": 13514,
+      "min": 2863,
+      "med": 13678,
+      "p(90)": 19130,
+      "p(95)": 20894,
+      "p(99)": 23110,
+      "max": 24197
+    }
+  }
+}

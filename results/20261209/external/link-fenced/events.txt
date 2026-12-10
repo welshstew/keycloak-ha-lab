@@ -1,0 +1,8 @@
+1796870266 k6 start rate=3
+1796870328 stopped both GossipRouters (sites cannot replicate)
+1796870345 HAProxy: site-a fenced (maint) 15 s after the cut
+1796870526 started both GossipRouters
+1796870645 bring-online + push-state done: healthy after 119s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+1796870645 HAProxy: site-a back in rotation
+1796870646 k6 done
+1796870672 heal: healthy after 24s

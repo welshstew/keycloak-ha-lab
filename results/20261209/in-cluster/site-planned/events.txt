@@ -1,0 +1,9 @@
+1796865304 k6 start rate=3
+1796865366 HAProxy: site-a draining (no new requests)
+1796865382 site-b Infinispan: site-a taken offline (all caches)
+1796865386 stopped site-a (both k3s nodes)
+1796865566 started site-a (still drained in HAProxy)
+1796865698 site-a healthy, bring-online + push-state done: [0mhealthy after 131s; actions: bring-online + push-state: site-b: backups to site-a 
+1796865698 HAProxy: site-a back in rotation
+1796865698 k6 done
+1796865728 heal: healthy after 27s

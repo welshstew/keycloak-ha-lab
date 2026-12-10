@@ -1,0 +1,77 @@
+{
+  "dir": "results/20261209/in-cluster/link",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      71,
+      "stopped wan (no 443 between the sites)"
+    ],
+    [
+      251,
+      "started wan"
+    ],
+    [
+      361,
+      "k6 done"
+    ],
+    [
+      448,
+      "heal: healthy after 85s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a"
+    ]
+  ],
+  "before": {
+    "ok": 211,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 102,
+    "login_ms_p95": 318,
+    "login_ms_p99": 583
+  },
+  "fault": {
+    "ok": 0,
+    "failed": 532,
+    "success_rate": 0.0,
+    "login_ms_p50": null,
+    "login_ms_p95": null,
+    "login_ms_p99": null,
+    "first_failure_s": 8.0,
+    "last_failure_s": 179.0
+  },
+  "after": {
+    "ok": 0,
+    "failed": 329,
+    "success_rate": 0.0,
+    "login_ms_p50": null,
+    "login_ms_p95": null,
+    "login_ms_p99": null,
+    "first_failure_s": 0.0,
+    "last_failure_s": 109.0
+  },
+  "longest_gap_without_success_s": 289.0,
+  "longest_gap_starts_at_s_after_fault": 0,
+  "failures_by_step": {
+    "1_form": 11,
+    "2_credentials": 850
+  },
+  "summary": {
+    "iterations": 1072,
+    "login_ok": 211,
+    "login_failed": 861,
+    "login_ok_rate": 0.19682835820895522,
+    "cross_site_rate": 0.990521327014218,
+    "dropped_iterations": 9,
+    "rate": 3,
+    "login_ms": {
+      "max": 1150,
+      "avg": 129,
+      "min": 39,
+      "med": 102,
+      "p(90)": 229,
+      "p(95)": 308,
+      "p(99)": 576
+    }
+  }
+}

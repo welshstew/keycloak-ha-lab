@@ -1,0 +1,4 @@
+--- results/20261209/diag/operator/capacity-10
+  before: 246 ok / 851 failed (22.4%), login p50 11151 ms p95 18288 ms, failures from +12.0s to +136.0s
+  failures by step: {'2_credentials': 428, '3_token': 42, '4_refresh': 21, '5_logout': 32, '1_form': 328}
+  total: 246 ok / 851 failed, cross-site 36%, dropped 103, login ms {'avg': 10993, 'min': 749, 'med': 11151, 'p(90)': 16509, 'p(95)': 18201, 'p(99)': 20949, 'max': 22737}

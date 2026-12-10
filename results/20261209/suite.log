@@ -1,0 +1,981 @@
+######## 2026-12-09 23:17:26 LAYOUT=external: up + deploy + verify
+==> layout: external
+==> .certs/ is complete (delete it to regenerate)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container kc-ha-lab-toolbox-1  Running
+ Container kc-ha-lab-k3s-site-a-server-1  Running
+ Container kc-ha-lab-k3s-site-a-agent-1  Running
+ Container kc-ha-lab-haproxy-1  Running
+ Container kc-ha-lab-gossip-router-2-1  Running
+ Container kc-ha-lab-postgres-1  Running
+ Container kc-ha-lab-k3s-site-b-server-1  Running
+ Container kc-ha-lab-gossip-router-1-1  Running
+ Container kc-ha-lab-k3s-site-b-agent-1  Running
+==> waiting for the site-a API server to write its kubeconfig
+==> waiting for the site-b API server to write its kubeconfig
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m==> site-a: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-a-agent    Ready    <none>          5h48m   v1.37.2+k3s1   10.10.1.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-a-server   Ready    control-plane   5h48m   v1.37.2+k3s1   10.10.1.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+==> site-b: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-b-agent    Ready    <none>          5h48m   v1.37.2+k3s1   10.10.2.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-b-server   Ready    control-plane   5h48m   v1.37.2+k3s1   10.10.2.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Namespaces and secrets[0m
+  [32m✔[0m site-a: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-b: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-a: OLM and operators scaled to 0 (installed, not running)
+  [32m✔[0m site-b: OLM and operators scaled to 0 (installed, not running)
+
+[1;34m==> Infinispan (official chart) in both sites [layout: external][0m
+  [32m✔[0m site-a: helm release infinispan
+  [32m✔[0m site-b: helm release infinispan
+statefulset rolling update complete 2 pods at revision infinispan-859cf984cc...
+statefulset rolling update complete 2 pods at revision infinispan-fb5b6c864...
+
+[1;34m==> Waiting for the Infinispan cross-site view (each site must see the other online)[0m
+  [32m✔[0m site-a: {"site-b":{"status":"online"}}
+  [32m✔[0m site-b: {"site-a":{"status":"online"}}
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-a[0m
+statefulset rolling update complete 2 pods at revision keycloak-5cd7c64cbc...
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-b[0m
+statefulset rolling update complete 2 pods at revision keycloak-75f59dbfff...
+
+[1;34m==> Done. Keycloak through the load balancer: http://localhost:18080 (admin console: /admin)[0m
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> site-a: network reachability from a pod [layout: external][0m
+  [32m✔[0m open    postgres (10.10.1.10:5432)
+  [32m✔[0m blocked site-b API server (10.10.2.100:6443)
+  [32m✔[0m blocked site-b server node: Keycloak NodePort (HTTPS) (10.10.2.100:30443)
+  [32m✔[0m blocked site-b agent node: Keycloak NodePort (HTTPS) (10.10.2.101:30443)
+  [32m✔[0m blocked postgres via the site-b network (10.10.2.10:5432)
+  [32m✔[0m open    gossip-router-1 (10.10.1.21:7900)
+  [32m✔[0m open    gossip-router-2 (10.10.1.22:7900)
+
+[1;34m==> site-b: network reachability from a pod [layout: external][0m
+  [32m✔[0m open    postgres (10.10.2.10:5432)
+  [32m✔[0m blocked site-a API server (10.10.1.100:6443)
+  [32m✔[0m blocked site-a server node: Keycloak NodePort (HTTPS) (10.10.1.100:30443)
+  [32m✔[0m blocked site-a agent node: Keycloak NodePort (HTTPS) (10.10.1.101:30443)
+  [32m✔[0m blocked postgres via the site-a network (10.10.1.10:5432)
+  [32m✔[0m open    gossip-router-1 (10.10.2.21:7900)
+  [32m✔[0m open    gossip-router-2 (10.10.2.22:7900)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Pods[0m
+  [32m✔[0m site-a: all pods Running and Ready
+  [32m✔[0m site-b: all pods Running and Ready
+
+[1;34m==> Infinispan cross-site status (per Keycloak cache)[0m
+  [32m✔[0m site-a/actionTokens -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/authenticationSessions -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/loginFailures -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/work -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-b/actionTokens -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/authenticationSessions -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/loginFailures -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/work -> {"site-a":{"status":"online"}}
+
+[1;34m==> Hot Rod TLS between Keycloak and Infinispan[0m
+  [32m✔[0m site-a: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-a: plain HTTP to 11222 refused
+  [32m✔[0m site-a: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+  [32m✔[0m site-b: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-b: plain HTTP to 11222 refused
+  [32m✔[0m site-b: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+
+[1;34m==> HTTPS between the load balancer and Keycloak[0m
+  [32m✔[0m 10.10.1.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.1.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m HAProxy -> site-a-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-a-agent: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-agent: UP (L7OK over TLS, certificate verified)
+
+[1;34m==> Infinispan replication: write in site-a, read in site-b[0m
+  [32m✔[0m site-b read 'written-in-site-a'
+
+[1;34m==> HAProxy backends[0m
+  site-a-server  UP
+  site-a-agent   UP
+  site-b-server  UP
+  site-b-agent   UP
+
+[1;34m==> Logins through the load balancer (round robin, no stickiness)[0m
+  #1  ✔ form=site-a-agent  login=site-b-server token=site-b-agent  (cross-site)
+  #2  ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  #3  ✔ form=site-b-agent  login=site-a-server token=site-a-agent  (cross-site)
+  #4  ✔ form=site-b-server login=site-b-agent  token=site-a-server (cross-site)
+  #5  ✔ form=site-a-agent  login=site-b-server token=site-b-agent  (cross-site)
+  #6  ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  #7  ✔ form=site-b-agent  login=site-a-server token=site-a-agent  (cross-site)
+  #8  ✔ form=site-b-server login=site-b-agent  token=site-a-server (cross-site)
+  #9  ✔ form=site-a-agent  login=site-b-server token=site-b-agent  (cross-site)
+  #10 ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  logins ok: 10/10  (spanning both sites: 10)
+######## 2026-12-09 23:18:01 LAYOUT=external: load + fault scenarios
+
+[0m  users: 0 created, 100 expected (user001..user100)
+==> [external] capacity: 2 logins/s for 120s
+--- results/20261209/external/capacity-2
+  before: 241 ok / 0 failed (100.0%), login p50 103 ms p95 447 ms
+  total: 241 ok / 0 failed, cross-site 99%, dropped None, login ms {'p(90)': 310, 'p(95)': 447, 'p(99)': 1086, 'max': 1223, 'avg': 163, 'min': 47, 'med': 103}
+==> [external] capacity: 4 logins/s for 120s
+--- results/20261209/external/capacity-4
+  before: 480 ok / 0 failed (100.0%), login p50 94 ms p95 416 ms
+  total: 480 ok / 0 failed, cross-site 98%, dropped None, login ms {'p(99)': 753, 'max': 1125, 'avg': 138, 'min': 38, 'med': 94, 'p(90)': 253, 'p(95)': 407}
+==> [external] capacity: 8 logins/s for 120s
+--- results/20261209/external/capacity-8
+  before: 961 ok / 0 failed (100.0%), login p50 84 ms p95 559 ms
+  total: 961 ok / 0 failed, cross-site 93%, dropped None, login ms {'p(95)': 559, 'p(99)': 869, 'max': 1235, 'avg': 151, 'min': 34, 'med': 84, 'p(90)': 363}
+==> [external] capacity: 12 logins/s for 120s
+--- results/20261209/external/capacity-12
+  before: 1440 ok / 0 failed (100.0%), login p50 130 ms p95 2141 ms
+  total: 1440 ok / 0 failed, cross-site 82%, dropped 1, login ms {'p(95)': 2137, 'p(99)': 3352, 'max': 4429, 'avg': 403, 'min': 31, 'med': 130, 'p(90)': 840}
+==> [external] kc-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 22s
+  [23:29:15] killed site-a keycloak-0
+  [23:32:15] nothing to restore (StatefulSet recreates the pod)
+  [23:34:15] k6 done
+  [23:34:39] heal: healthy after 23s
+--- results/20261209/external/kc-pod
+  before: 182 ok / 0 failed (100.0%), login p50 78 ms p95 202 ms
+  fault : 540 ok / 0 failed (100.0%), login p50 79 ms p95 271 ms
+  after : 359 ok / 0 failed (100.0%), login p50 80 ms p95 228 ms
+  longest stretch without a successful login: 2.0s (from +42.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 100%, dropped None, login ms {'p(90)': 163, 'p(95)': 241, 'p(99)': 376, 'max': 2053, 'avg': 99, 'min': 33, 'med': 80}
+==> [external] ispn-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [23:36:05] killed site-a infinispan-0
+  [23:39:05] nothing to restore (StatefulSet recreates the pod)
+  [23:41:05] k6 done
+  [23:41:31] heal: healthy after 23s
+--- results/20261209/external/ispn-pod
+  before: 179 ok / 0 failed (100.0%), login p50 91 ms p95 251 ms
+  fault : 540 ok / 0 failed (100.0%), login p50 98 ms p95 315 ms
+  after : 361 ok / 0 failed (100.0%), login p50 97 ms p95 346 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 98%, dropped None, login ms {'min': 35, 'med': 96, 'p(90)': 216, 'p(95)': 297, 'p(99)': 684, 'max': 1269, 'avg': 128}
+==> [external] node: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [23:42:57] stopped k3s-site-a-agent
+  [23:45:57] started k3s-site-a-agent
+  [23:47:57] k6 done
+  [23:48:23] heal: healthy after 24s
+--- results/20261209/external/node
+  before: 181 ok / 0 failed (100.0%), login p50 95 ms p95 497 ms
+  fault : 535 ok / 1 failed (99.8%), login p50 84 ms p95 240 ms, failures from +11.0s to +11.0s
+  after : 360 ok / 0 failed (100.0%), login p50 101 ms p95 434 ms
+  longest stretch without a successful login: 3.0s (from +0.0s after the fault)
+  failures by step: {'1_form': 1}
+  total: 1076 ok / 1 failed, cross-site 98%, dropped 4, login ms {'max': 6151, 'avg': 199, 'min': 29, 'med': 89, 'p(90)': 219, 'p(95)': 425, 'p(99)': 3106}
+==> [external] router: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [23:49:49] stopped gossip-router-1 (of 2 shared routers)
+  [23:52:50] started gossip-router-1
+  [23:54:49] k6 done
+  [23:55:14] heal: healthy after 23s
+--- results/20261209/external/router
+  before: 180 ok / 0 failed (100.0%), login p50 86 ms p95 338 ms
+  fault : 543 ok / 0 failed (100.0%), login p50 100 ms p95 216 ms
+  after : 358 ok / 0 failed (100.0%), login p50 88 ms p95 270 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 99%, dropped None, login ms {'p(99)': 489, 'max': 894, 'avg': 113, 'min': 36, 'med': 94, 'p(90)': 174, 'p(95)': 241}
+==> [external] link: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [23:56:40] stopped both GossipRouters (sites cannot replicate)
+  [23:59:41] started both GossipRouters
+  [00:01:40] k6 done
+  [00:03:08] heal: healthy after 87s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+--- results/20261209/external/link
+  before: 181 ok / 0 failed (100.0%), login p50 89 ms p95 306 ms
+  fault : 4 ok / 529 failed (0.8%), login p50 4630 ms p95 4682 ms, failures from +10.0s to +180.0s
+  after : 0 ok / 357 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +118.0s
+  longest stretch without a successful login: 274.0s (from +25.0s after the fault)
+  failures by step: {'1_form': 4, '2_credentials': 868, '3_token': 14}
+  total: 185 ok / 886 failed, cross-site 97%, dropped 10, login ms {'avg': 188, 'min': 38, 'med': 89, 'p(90)': 194, 'p(95)': 400, 'p(99)': 4612, 'max': 4682}
+==> [external] site: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 25s
+  [00:04:38] stopped site-a (both k3s nodes)
+  [00:07:38] started site-a
+  [00:09:35] k6 done
+  [00:10:31] heal: healthy after 54s; actions: bring-online + push-state: site-b: backups to site-a 
+--- results/20261209/external/site
+  before: 181 ok / 1 failed (99.5%), login p50 92 ms p95 354 ms, failures from +61.0s to +61.0s
+  fault : 505 ok / 35 failed (93.5%), login p50 45 ms p95 109 ms, failures from +0.0s to +12.0s
+  after : 290 ok / 61 failed (82.6%), login p50 111 ms p95 674 ms, failures from +79.0s to +116.0s
+  longest stretch without a successful login: 12.0s (from +0s after the fault)
+  failures by step: {'3_token': 61, '1_form': 8, '2_credentials': 28}
+  total: 976 ok / 97 failed, cross-site 23%, dropped 8, login ms {'max': 7487, 'avg': 142, 'min': 27, 'med': 61, 'p(90)': 199, 'p(95)': 351, 'p(99)': 1056}
+==> [external] site-planned: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+
+[0m
+
+[0m
+  [00:11:56] HAProxy: site-a draining (no new requests)
+  [00:12:12] site-b Infinispan: site-a taken offline (all caches)
+  [00:12:15] stopped site-a (both k3s nodes)
+  [00:15:16] started site-a (still drained in HAProxy)
+  [00:17:28] site-a healthy, bring-online + push-state done: [0mhealthy after 132s; actions: bring-online + push-state: site-b: backups to site-a 
+
+[0m
+
+[0m
+  [00:17:28] HAProxy: site-a back in rotation
+  [00:17:28] k6 done
+  [00:17:56] heal: healthy after 26s
+--- results/20261209/external/site-planned
+  before: 180 ok / 0 failed (100.0%), login p50 87 ms p95 237 ms
+  fault : 900 ok / 0 failed (100.0%), login p50 47 ms p95 234 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 17%, dropped None, login ms {'max': 876, 'avg': 84, 'min': 24, 'med': 52, 'p(90)': 147, 'p(95)': 232, 'p(99)': 543}
+######## 2026-12-10 00:17:56 LAYOUT=external: done
+######## 2026-12-10 00:17:56 LAYOUT=in-cluster: up + deploy + verify
+==> layout: in-cluster
+==> .certs/ is complete (delete it to regenerate)
+Going to remove kc-ha-lab-gossip-router-1-1, kc-ha-lab-gossip-router-2-1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container kc-ha-lab-k3s-site-b-server-1  Running
+ Container kc-ha-lab-haproxy-1  Running
+ Container kc-ha-lab-toolbox-1  Recreate
+ Container kc-ha-lab-k3s-site-b-agent-1  Running
+ Container kc-ha-lab-postgres-1  Running
+ Container kc-ha-lab-k3s-site-a-server-1  Running
+ Container kc-ha-lab-wan-1  Creating
+ Container kc-ha-lab-k3s-site-a-agent-1  Running
+ Container kc-ha-lab-wan-1  Created
+ Container kc-ha-lab-toolbox-1  Recreated
+ Container kc-ha-lab-wan-1  Starting
+ Container kc-ha-lab-toolbox-1  Starting
+ Container kc-ha-lab-wan-1  Started
+ Container kc-ha-lab-toolbox-1  Started
+==> waiting for the site-a API server to write its kubeconfig
+==> waiting for the site-b API server to write its kubeconfig
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m==> site-a: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-a-agent    Ready    <none>          6h48m   v1.37.2+k3s1   10.10.1.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-a-server   Ready    control-plane   6h49m   v1.37.2+k3s1   10.10.1.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+==> site-b: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-b-agent    Ready    <none>          6h48m   v1.37.2+k3s1   10.10.2.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-b-server   Ready    control-plane   6h49m   v1.37.2+k3s1   10.10.2.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Namespaces and secrets[0m
+  [32m✔[0m site-a: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-b: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-a: OLM and operators scaled to 0 (installed, not running)
+  [32m✔[0m site-b: OLM and operators scaled to 0 (installed, not running)
+
+[1;34m==> Layout A: in-cluster GossipRouters (charts/xsite-gossip-router)[0m
+  [32m✔[0m site-a: ingress (Traefik, :443 on every node) ready
+  [32m✔[0m site-a: GossipRouter (TLS, client auth) exposed as HostSNI(`xsite-router-keycloak.apps.site-a.lab`)
+  [32m✔[0m site-b: ingress (Traefik, :443 on every node) ready
+  [32m✔[0m site-b: GossipRouter (TLS, client auth) exposed as HostSNI(`xsite-router-keycloak.apps.site-b.lab`)
+
+[1;34m==> Infinispan (official chart) in both sites [layout: in-cluster][0m
+  [32m✔[0m site-a: helm release infinispan
+  [32m✔[0m site-b: helm release infinispan
+waiting for statefulset rolling update to complete 0 pods at revision infinispan-548945db4d...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+waiting for statefulset rolling update to complete 1 pods at revision infinispan-548945db4d...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision infinispan-548945db4d...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision infinispan-574d778594...
+
+[1;34m==> Waiting for the Infinispan cross-site view (each site must see the other online)[0m
+  [32m✔[0m site-a: {"site-b":{"status":"online"}}
+  [32m✔[0m site-b: {"site-a":{"status":"online"}}
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-a[0m
+  [32m✔[0m site-a: Infinispan changed (infinispan-859cf984cc -> infinispan-548945db4d): restarting Keycloak to re-register its schema
+waiting for statefulset rolling update to complete 0 pods at revision keycloak-6855c874db...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+waiting for statefulset rolling update to complete 1 pods at revision keycloak-6855c874db...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision keycloak-6855c874db...
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-b[0m
+  [32m✔[0m site-b: Infinispan changed (infinispan-fb5b6c864 -> infinispan-574d778594): restarting Keycloak to re-register its schema
+waiting for statefulset rolling update to complete 0 pods at revision keycloak-6459df659f...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+waiting for statefulset rolling update to complete 1 pods at revision keycloak-6459df659f...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision keycloak-6459df659f...
+
+[1;34m==> Done. Keycloak through the load balancer: http://localhost:18080 (admin console: /admin)[0m
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> site-a: network reachability from a pod [layout: in-cluster][0m
+  [32m✔[0m open    postgres (10.10.1.10:5432)
+  [32m✔[0m blocked site-b API server (10.10.2.100:6443)
+  [32m✔[0m blocked site-b server node: Keycloak NodePort (HTTPS) (10.10.2.100:30443)
+  [32m✔[0m blocked site-b agent node: Keycloak NodePort (HTTPS) (10.10.2.101:30443)
+  [32m✔[0m blocked postgres via the site-b network (10.10.2.10:5432)
+  [32m✔[0m open    site-b route host (WAN path -> site-b ingress) (xsite-router-keycloak.apps.site-b.lab:443)
+  [32m✔[0m blocked site-b server node :443 directly (10.10.2.100:443)
+  [32m✔[0m blocked site-b agent node :443 directly (10.10.2.101:443)
+  [32m✔[0m blocked external gossip-router-1 (not used in this layout) (10.10.1.21:7900)
+
+[1;34m==> site-b: network reachability from a pod [layout: in-cluster][0m
+  [32m✔[0m open    postgres (10.10.2.10:5432)
+  [32m✔[0m blocked site-a API server (10.10.1.100:6443)
+  [32m✔[0m blocked site-a server node: Keycloak NodePort (HTTPS) (10.10.1.100:30443)
+  [32m✔[0m blocked site-a agent node: Keycloak NodePort (HTTPS) (10.10.1.101:30443)
+  [32m✔[0m blocked postgres via the site-a network (10.10.1.10:5432)
+  [32m✔[0m open    site-a route host (WAN path -> site-a ingress) (xsite-router-keycloak.apps.site-a.lab:443)
+  [32m✔[0m blocked site-a server node :443 directly (10.10.1.100:443)
+  [32m✔[0m blocked site-a agent node :443 directly (10.10.1.101:443)
+  [32m✔[0m blocked external gossip-router-1 (not used in this layout) (10.10.2.21:7900)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Pods[0m
+  [32m✔[0m site-a: all pods Running and Ready
+  [32m✔[0m site-b: all pods Running and Ready
+
+[1;34m==> Infinispan cross-site status (per Keycloak cache)[0m
+  [32m✔[0m site-a/actionTokens -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/authenticationSessions -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/loginFailures -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/work -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-b/actionTokens -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/authenticationSessions -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/loginFailures -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/work -> {"site-a":{"status":"online"}}
+
+[1;34m==> Layout A: TLS on the cross-site path[0m
+  [32m✔[0m site-a router: GossipRouter started in 594 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  [32m✔[0m site-a/infinispan-0: ISPN080060: SSL Transport using realm 'transport`[m
+  [32m✔[0m site-a/infinispan-1: ISPN080060: SSL Transport using realm 'transport`[m
+  [32m✔[0m site-b router: GossipRouter started in 689 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  [32m✔[0m site-b/infinispan-0: ISPN080060: SSL Transport using realm 'transport`[m
+  [32m✔[0m site-b/infinispan-1: ISPN080060: SSL Transport using realm 'transport`[m
+
+[1;34m==> Hot Rod TLS between Keycloak and Infinispan[0m
+  [32m✔[0m site-a: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-a: plain HTTP to 11222 refused
+  [32m✔[0m site-a: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+  [32m✔[0m site-b: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-b: plain HTTP to 11222 refused
+  [32m✔[0m site-b: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+
+[1;34m==> HTTPS between the load balancer and Keycloak[0m
+  [32m✔[0m 10.10.1.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.1.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m HAProxy -> site-a-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-a-agent: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-agent: UP (L7OK over TLS, certificate verified)
+
+[1;34m==> Infinispan replication: write in site-a, read in site-b[0m
+  [32m✔[0m site-b read 'written-in-site-a'
+
+[1;34m==> HAProxy backends[0m
+  site-a-server  UP
+  site-a-agent   UP
+  site-b-server  UP
+  site-b-agent   UP
+
+[1;34m==> Logins through the load balancer (round robin, no stickiness)[0m
+  #1  ✔ form=site-a-server login=site-a-agent  token=site-b-agent  (cross-site)
+  #2  ✔ form=site-b-server login=site-a-server token=site-a-agent  (cross-site)
+  #3  ✔ form=site-b-agent  login=site-b-server token=site-a-server (cross-site)
+  #4  ✔ form=site-a-agent  login=site-b-agent  token=site-b-server (cross-site)
+  #5  ✔ form=site-a-server login=site-a-agent  token=site-b-agent  (cross-site)
+  #6  ✔ form=site-b-server login=site-a-server token=site-a-agent  (cross-site)
+  #7  ✔ form=site-b-agent  login=site-b-server token=site-a-server (cross-site)
+  #8  ✔ form=site-a-agent  login=site-b-agent  token=site-b-server (cross-site)
+  #9  ✔ form=site-a-server login=site-a-agent  token=site-b-agent  (cross-site)
+  #10 ✔ form=site-b-server login=site-a-server token=site-a-agent  (cross-site)
+  logins ok: 10/10  (spanning both sites: 10)
+######## 2026-12-10 00:21:54 LAYOUT=in-cluster: load + fault scenarios
+
+[0m  users: 0 created, 100 expected (user001..user100)
+==> [in-cluster] capacity: 2 logins/s for 120s
+--- results/20261209/in-cluster/capacity-2
+  before: 239 ok / 0 failed (100.0%), login p50 180 ms p95 1777 ms
+  total: 239 ok / 0 failed, cross-site 97%, dropped 1, login ms {'min': 78, 'med': 180, 'p(90)': 955, 'p(95)': 1726, 'p(99)': 2781, 'max': 3323, 'avg': 391}
+==> [in-cluster] capacity: 4 logins/s for 120s
+--- results/20261209/in-cluster/capacity-4
+  before: 481 ok / 0 failed (100.0%), login p50 123 ms p95 1167 ms
+  total: 481 ok / 0 failed, cross-site 94%, dropped None, login ms {'p(95)': 1167, 'p(99)': 2333, 'max': 3126, 'avg': 280, 'min': 47, 'med': 123, 'p(90)': 694}
+==> [in-cluster] capacity: 8 logins/s for 120s
+--- results/20261209/in-cluster/capacity-8
+  before: 961 ok / 0 failed (100.0%), login p50 107 ms p95 1195 ms
+  total: 961 ok / 0 failed, cross-site 90%, dropped None, login ms {'max': 2733, 'avg': 279, 'min': 38, 'med': 107, 'p(90)': 816, 'p(95)': 1195, 'p(99)': 1924}
+==> [in-cluster] capacity: 12 logins/s for 120s
+--- results/20261209/in-cluster/capacity-12
+  before: 1388 ok / 1 failed (99.9%), login p50 371 ms p95 7558 ms, failures from +47.0s to +47.0s
+  failures by step: {'3_token': 1}
+  total: 1388 ok / 1 failed, cross-site 80%, dropped 51, login ms {'p(99)': 9420, 'max': 13414, 'avg': 1835, 'min': 38, 'med': 370, 'p(90)': 6156, 'p(95)': 7556}
+==> [in-cluster] kc-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [00:33:18] killed site-a keycloak-0
+  [00:36:18] nothing to restore (StatefulSet recreates the pod)
+  [00:38:18] k6 done
+  [00:38:44] heal: healthy after 24s
+--- results/20261209/in-cluster/kc-pod
+  before: 181 ok / 0 failed (100.0%), login p50 89 ms p95 404 ms
+  fault : 539 ok / 0 failed (100.0%), login p50 107 ms p95 500 ms
+  after : 361 ok / 0 failed (100.0%), login p50 87 ms p95 226 ms
+  longest stretch without a successful login: 2.0s (from +53.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 98%, dropped None, login ms {'med': 96, 'p(90)': 250, 'p(95)': 393, 'p(99)': 867, 'max': 2253, 'avg': 141, 'min': 38}
+==> [in-cluster] ispn-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [00:40:10] killed site-a infinispan-0
+  [00:43:10] nothing to restore (StatefulSet recreates the pod)
+  [00:45:10] k6 done
+  [00:45:36] heal: healthy after 24s
+--- results/20261209/in-cluster/ispn-pod
+  before: 180 ok / 0 failed (100.0%), login p50 95 ms p95 585 ms
+  fault : 540 ok / 1 failed (99.8%), login p50 104 ms p95 452 ms, failures from +1.0s to +1.0s
+  after : 360 ok / 0 failed (100.0%), login p50 96 ms p95 322 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  failures by step: {'3_token': 1}
+  total: 1080 ok / 1 failed, cross-site 98%, dropped None, login ms {'p(95)': 434, 'p(99)': 891, 'max': 1965, 'avg': 149, 'min': 40, 'med': 99, 'p(90)': 288}
+==> [in-cluster] node: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [00:47:03] stopped k3s-site-a-agent
+  [00:50:04] started k3s-site-a-agent
+  [00:52:03] k6 done
+  [00:52:29] heal: healthy after 24s
+--- results/20261209/in-cluster/node
+  before: 181 ok / 0 failed (100.0%), login p50 100 ms p95 439 ms
+  fault : 541 ok / 0 failed (100.0%), login p50 100 ms p95 330 ms
+  after : 356 ok / 0 failed (100.0%), login p50 122 ms p95 1665 ms
+  longest stretch without a successful login: 2.0s (from +210.0s after the fault)
+  total: 1078 ok / 0 failed, cross-site 92%, dropped 2, login ms {'p(99)': 3297, 'max': 6306, 'avg': 274, 'min': 35, 'med': 104, 'p(90)': 440, 'p(95)': 1131}
+==> [in-cluster] router: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 22s
+  [00:53:55] scaled site-a xsite-router to 0
+  [00:56:56] scaled site-a xsite-router to 1
+  [00:58:55] k6 done
+  [00:59:20] heal: healthy after 23s
+--- results/20261209/in-cluster/router
+  before: 179 ok / 0 failed (100.0%), login p50 97 ms p95 464 ms
+  fault : 544 ok / 0 failed (100.0%), login p50 106 ms p95 223 ms
+  after : 358 ok / 0 failed (100.0%), login p50 94 ms p95 447 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 99%, dropped None, login ms {'max': 1359, 'avg': 129, 'min': 36, 'med': 102, 'p(90)': 197, 'p(95)': 285, 'p(99)': 672}
+==> [in-cluster] link: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 22s
+  [01:00:56] stopped wan (no 443 between the sites)
+  [01:03:56] started wan
+  [01:05:46] k6 done
+  [01:07:13] heal: healthy after 85s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+--- results/20261209/in-cluster/link
+  before: 211 ok / 0 failed (100.0%), login p50 102 ms p95 318 ms
+  fault : 0 ok / 532 failed (0.0%), login p50 None ms p95 None ms, failures from +8.0s to +179.0s
+  after : 0 ok / 329 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +109.0s
+  longest stretch without a successful login: 289.0s (from +0s after the fault)
+  failures by step: {'1_form': 11, '2_credentials': 850}
+  total: 211 ok / 861 failed, cross-site 99%, dropped 9, login ms {'max': 1150, 'avg': 129, 'min': 39, 'med': 102, 'p(90)': 229, 'p(95)': 308, 'p(99)': 576}
+==> [in-cluster] site: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [01:08:43] stopped site-a (both k3s nodes)
+  [01:11:44] started site-a
+  [01:13:40] k6 done
+  [01:14:38] heal: healthy after 55s; actions: bring-online + push-state: site-b: backups to site-a 
+--- results/20261209/in-cluster/site
+  before: 182 ok / 0 failed (100.0%), login p50 107 ms p95 581 ms
+  fault : 508 ok / 31 failed (94.2%), login p50 45 ms p95 125 ms, failures from +2.0s to +16.0s
+  after : 305 ok / 45 failed (87.1%), login p50 118 ms p95 545 ms, failures from +88.0s to +115.0s
+  longest stretch without a successful login: 7.0s (from +5.0s after the fault)
+  failures by step: {'3_token': 43, '1_form': 10, '4_refresh': 1, '2_credentials': 22}
+  total: 995 ok / 76 failed, cross-site 21%, dropped 10, login ms {'p(95)': 400, 'p(99)': 891, 'max': 3790, 'avg': 127, 'min': 26, 'med': 64, 'p(90)': 246}
+==> [in-cluster] site-planned: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+
+[0m
+
+[0m
+  [01:16:06] HAProxy: site-a draining (no new requests)
+  [01:16:22] site-b Infinispan: site-a taken offline (all caches)
+  [01:16:26] stopped site-a (both k3s nodes)
+  [01:19:26] started site-a (still drained in HAProxy)
+  [01:21:38] site-a healthy, bring-online + push-state done: [0mhealthy after 131s; actions: bring-online + push-state: site-b: backups to site-a 
+
+[0m
+
+[0m
+  [01:21:38] HAProxy: site-a back in rotation
+  [01:21:38] k6 done
+  [01:22:08] heal: healthy after 27s
+--- results/20261209/in-cluster/site-planned
+  before: 182 ok / 0 failed (100.0%), login p50 124 ms p95 646 ms
+  fault : 899 ok / 0 failed (100.0%), login p50 48 ms p95 232 ms
+  longest stretch without a successful login: 1.0s (from +297.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 16%, dropped None, login ms {'p(90)': 196, 'p(95)': 288, 'p(99)': 659, 'max': 2099, 'avg': 101, 'min': 25, 'med': 55}
+######## 2026-12-10 01:22:08 LAYOUT=in-cluster: done
+######## 2026-12-10 01:22:08 LAYOUT=operator: up + deploy + verify
+==> layout: operator
+==> .certs/ is complete (delete it to regenerate)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container kc-ha-lab-k3s-site-a-server-1  Running
+ Container kc-ha-lab-toolbox-1  Recreate
+ Container kc-ha-lab-k3s-site-a-agent-1  Running
+ Container kc-ha-lab-haproxy-1  Running
+ Container kc-ha-lab-k3s-site-b-server-1  Running
+ Container kc-ha-lab-wan-1  Running
+ Container kc-ha-lab-postgres-1  Running
+ Container kc-ha-lab-k3s-site-b-agent-1  Running
+ Container kc-ha-lab-toolbox-1  Recreated
+ Container kc-ha-lab-toolbox-1  Starting
+ Container kc-ha-lab-toolbox-1  Started
+==> waiting for the site-a API server to write its kubeconfig
+==> waiting for the site-b API server to write its kubeconfig
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m==> site-a: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-a-agent    Ready    <none>          7h52m   v1.37.2+k3s1   10.10.1.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-a-server   Ready    control-plane   7h53m   v1.37.2+k3s1   10.10.1.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+==> site-b: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-b-agent    Ready    <none>          7h52m   v1.37.2+k3s1   10.10.2.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-b-server   Ready    control-plane   7h53m   v1.37.2+k3s1   10.10.2.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Namespaces and secrets [layout: operator][0m
+  [32m✔[0m site-a: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-b: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+
+[1;34m==> Switching from a Helm layout? Remove its releases first[0m
+  [32m✔[0m site-a: removed helm release keycloak
+  [32m✔[0m site-a: removed helm release xsite-router
+  [32m✔[0m site-a: removed helm release infinispan
+  [32m✔[0m site-b: removed helm release keycloak
+  [32m✔[0m site-b: removed helm release xsite-router
+  [32m✔[0m site-b: removed helm release infinispan
+
+[1;34m==> Operators (OLM + Infinispan Operator, Keycloak Operator)[0m
+  [32m✔[0m site-a: OLM v0.46.0 (operator already installed)
+  [32m✔[0m site-b: OLM v0.46.0 (operator already installed)
+  [32m✔[0m site-a: Infinispan Operator (infinispan-operator.v2.5.19) Succeeded
+  [32m✔[0m site-a: OperatorHub.io CatalogSource removed (lab memory; operator stays installed)
+  [32m✔[0m site-a: Keycloak Operator 26.8.2
+  [32m✔[0m site-b: Infinispan Operator (infinispan-operator.v2.5.19) Succeeded
+  [32m✔[0m site-b: OperatorHub.io CatalogSource removed (lab memory; operator stays installed)
+  [32m✔[0m site-b: Keycloak Operator 26.8.2
+
+[1;34m==> Infinispan resources (operator-managed GossipRouter, TLS, SNI passthrough via Traefik)[0m
+  [32m✔[0m site-a: Infinispan + IngressRouteTCP HostSNI(xsite-router-keycloak.apps.site-a.lab)
+  [32m✔[0m site-b: Infinispan + IngressRouteTCP HostSNI(xsite-router-keycloak.apps.site-b.lab)
+  [32m✔[0m site-a: Infinispan WellFormed, router up
+  [32m✔[0m site-b: Infinispan WellFormed, router up
+
+[1;34m==> Cache resources[0m
+  [32m✔[0m site-a: caches actionTokens authenticationSessions loginFailures work
+  [32m✔[0m site-b: caches actionTokens authenticationSessions loginFailures work
+
+[1;34m==> Waiting for the Infinispan cross-site view (each site must see the other online)[0m
+  [32m✔[0m site-a: {"site-b":{"status":"online"}}
+  [32m✔[0m site-b: {"site-a":{"status":"online"}}
+
+[1;34m==> Keycloak (Keycloak Operator) in site-a[0m
+  [32m✔[0m site-a: Keycloak Ready
+
+[1;34m==> Keycloak (Keycloak Operator) in site-b[0m
+  [32m✔[0m site-b: Keycloak Ready
+
+[1;34m==> Done. Keycloak through the load balancer: http://localhost:18080 (admin console: /admin)[0m
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> site-a: network reachability from a pod [layout: operator][0m
+  [32m✔[0m open    postgres (10.10.1.10:5432)
+  [32m✔[0m blocked site-b API server (10.10.2.100:6443)
+  [32m✔[0m blocked site-b server node: Keycloak NodePort (HTTPS) (10.10.2.100:30443)
+  [32m✔[0m blocked site-b agent node: Keycloak NodePort (HTTPS) (10.10.2.101:30443)
+  [32m✔[0m blocked postgres via the site-b network (10.10.2.10:5432)
+  [32m✔[0m open    site-b route host (WAN path -> site-b ingress) (xsite-router-keycloak.apps.site-b.lab:443)
+  [32m✔[0m blocked site-b server node :443 directly (10.10.2.100:443)
+  [32m✔[0m blocked site-b agent node :443 directly (10.10.2.101:443)
+  [32m✔[0m blocked external gossip-router-1 (not used in this layout) (10.10.1.21:7900)
+
+[1;34m==> site-b: network reachability from a pod [layout: operator][0m
+  [32m✔[0m open    postgres (10.10.2.10:5432)
+  [32m✔[0m blocked site-a API server (10.10.1.100:6443)
+  [32m✔[0m blocked site-a server node: Keycloak NodePort (HTTPS) (10.10.1.100:30443)
+  [32m✔[0m blocked site-a agent node: Keycloak NodePort (HTTPS) (10.10.1.101:30443)
+  [32m✔[0m blocked postgres via the site-a network (10.10.1.10:5432)
+  [32m✔[0m open    site-a route host (WAN path -> site-a ingress) (xsite-router-keycloak.apps.site-a.lab:443)
+  [32m✔[0m blocked site-a server node :443 directly (10.10.1.100:443)
+  [32m✔[0m blocked site-a agent node :443 directly (10.10.1.101:443)
+  [32m✔[0m blocked external gossip-router-1 (not used in this layout) (10.10.2.21:7900)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Pods[0m
+  [32m✔[0m site-a: all pods Running and Ready
+  [32m✔[0m site-b: all pods Running and Ready
+
+[1;34m==> Infinispan cross-site status (per Keycloak cache)[0m
+  [32m✔[0m site-a/actionTokens -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/authenticationSessions -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/loginFailures -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/work -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-b/actionTokens -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/authenticationSessions -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/loginFailures -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/work -> {"site-a":{"status":"online"}}
+
+[1;34m==> LAYOUT=operator: operator-managed resources and TLS on the cross-site path[0m
+  [32m✔[0m site-a: Infinispan WellFormed
+  [32m✔[0m site-a: Keycloak Ready
+  [32m✔[0m site-a router (operator): GossipRouter started in 986 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  [32m✔[0m site-a router: client certificates required
+  [32m✔[0m site-b: Infinispan WellFormed
+  [32m✔[0m site-b: Keycloak Ready
+  [32m✔[0m site-b router (operator): GossipRouter started in 851 ms listening on 0.0.0.0:7900 (TLSv1.3/SunJSSE version 25)
+  [32m✔[0m site-b router: client certificates required
+
+[1;34m==> Hot Rod TLS between Keycloak and Infinispan[0m
+  [32m✔[0m site-a: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-a: plain HTTP to 11222 refused
+  [32m✔[0m site-a: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+  [32m✔[0m site-b: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-b: plain HTTP to 11222 refused
+  [32m✔[0m site-b: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+
+[1;34m==> HTTPS between the load balancer and Keycloak[0m
+  [32m✔[0m 10.10.1.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.1.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m HAProxy -> site-a-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-a-agent: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-agent: UP (L7OK over TLS, certificate verified)
+
+[1;34m==> Infinispan replication: write in site-a, read in site-b[0m
+  [32m✔[0m site-b read 'written-in-site-a'
+
+[1;34m==> HAProxy backends[0m
+  site-a-server  UP
+  site-a-agent   UP
+  site-b-server  UP
+  site-b-agent   UP
+
+[1;34m==> Logins through the load balancer (round robin, no stickiness)[0m
+  #1  ✔ form=site-a-agent  login=site-a-server token=site-b-server (cross-site)
+  #2  ✔ form=site-b-agent  login=site-a-agent  token=site-a-server (cross-site)
+  #3  ✔ form=site-b-server login=site-b-agent  token=site-a-agent  (cross-site)
+  #4  ✔ form=site-a-server login=site-b-server token=site-b-agent  (cross-site)
+  #5  ✔ form=site-a-agent  login=site-a-server token=site-b-server (cross-site)
+  #6  ✔ form=site-b-agent  login=site-a-agent  token=site-a-server (cross-site)
+  #7  ✔ form=site-b-server login=site-b-agent  token=site-a-agent  (cross-site)
+  #8  ✔ form=site-a-server login=site-b-server token=site-b-agent  (cross-site)
+  #9  ✔ form=site-a-agent  login=site-a-server token=site-b-server (cross-site)
+  #10 ✔ form=site-b-agent  login=site-a-agent  token=site-a-server (cross-site)
+  logins ok: 10/10  (spanning both sites: 10)
+######## 2026-12-10 01:26:52 LAYOUT=operator: load + fault scenarios
+
+[0m  users: 0 created, 100 expected (user001..user100)
+==> [operator] capacity: 2 logins/s for 120s
+--- results/20261209/operator/capacity-2
+  before: 238 ok / 0 failed (100.0%), login p50 198 ms p95 2105 ms
+  total: 238 ok / 0 failed, cross-site 93%, dropped 2, login ms {'p(99)': 4418, 'max': 5532, 'avg': 510, 'min': 77, 'med': 196, 'p(90)': 1166, 'p(95)': 1992}
+==> [operator] capacity: 4 logins/s for 120s
+--- results/20261209/operator/capacity-4
+  before: 480 ok / 0 failed (100.0%), login p50 128 ms p95 909 ms
+  total: 480 ok / 0 failed, cross-site 93%, dropped None, login ms {'med': 128, 'p(90)': 558, 'p(95)': 891, 'p(99)': 1623, 'max': 2098, 'avg': 245, 'min': 49}
+==> [operator] capacity: 8 logins/s for 120s
+--- results/20261209/operator/capacity-8
+  before: 961 ok / 0 failed (100.0%), login p50 162 ms p95 1448 ms
+  total: 961 ok / 0 failed, cross-site 85%, dropped None, login ms {'min': 38, 'med': 162, 'p(90)': 1041, 'p(95)': 1448, 'p(99)': 2433, 'max': 2880, 'avg': 393}
+==> [operator] capacity: 12 logins/s for 120s
+--- results/20261209/operator/capacity-12
+  before: 234 ok / 1092 failed (17.6%), login p50 11483 ms p95 17932 ms, failures from +11.0s to +133.0s
+  failures by step: {'3_token': 117, '2_credentials': 506, '1_form': 444, '5_logout': 13, '4_refresh': 12}
+  total: 234 ok / 1092 failed, cross-site 20%, dropped 115, login ms {'min': 726, 'med': 11483, 'p(90)': 16497, 'p(95)': 17928, 'p(99)': 20604, 'max': 20964, 'avg': 11259}
+==> [operator] kc-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 118s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+  [01:40:06] killed site-a keycloak-0
+  [01:43:07] nothing to restore (StatefulSet recreates the pod)
+  [01:45:07] k6 done
+  [01:45:33] heal: healthy after 24s
+--- results/20261209/operator/kc-pod
+  before: 178 ok / 0 failed (100.0%), login p50 252 ms p95 1840 ms
+  fault : 541 ok / 0 failed (100.0%), login p50 134 ms p95 844 ms
+  after : 362 ok / 0 failed (100.0%), login p50 107 ms p95 523 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 95%, dropped None, login ms {'p(90)': 638, 'p(95)': 985, 'p(99)': 1828, 'max': 2546, 'avg': 266, 'min': 40, 'med': 131}
+==> [operator] ispn-pod: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 25s
+  [01:47:03] killed site-a infinispan-0
+  [01:50:03] nothing to restore (StatefulSet recreates the pod)
+  [01:52:03] k6 done
+  [01:53:01] heal: healthy after 57s; actions: bring-online + push-state: site-b: backups to site-a 
+--- results/20261209/operator/ispn-pod
+  before: 179 ok / 0 failed (100.0%), login p50 125 ms p95 1255 ms
+  fault : 81 ok / 461 failed (14.9%), login p50 802 ms p95 6541 ms, failures from +6.0s to +179.0s
+  after : 0 ok / 357 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +118.0s
+  longest stretch without a successful login: 226.0s (from +72.0s after the fault)
+  failures by step: {'3_token': 4, '2_credentials': 814}
+  total: 260 ok / 818 failed, cross-site 90%, dropped 3, login ms {'min': 43, 'med': 175, 'p(90)': 1288, 'p(95)': 1864, 'p(99)': 6555, 'max': 7541, 'avg': 617}
+==> [operator] node: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 23s
+  [01:54:29] stopped k3s-site-a-agent
+  [01:57:29] started k3s-site-a-agent
+  [01:59:30] k6 done
+  [01:59:58] heal: healthy after 26s
+--- results/20261209/operator/node
+  before: 181 ok / 0 failed (100.0%), login p50 102 ms p95 825 ms
+  fault : 536 ok / 1 failed (99.8%), login p50 102 ms p95 970 ms, failures from +10.0s to +10.0s
+  after : 359 ok / 0 failed (100.0%), login p50 250 ms p95 1787 ms
+  longest stretch without a successful login: 2.0s (from +251.0s after the fault)
+  failures by step: {'1_form': 1}
+  total: 1076 ok / 1 failed, cross-site 91%, dropped 4, login ms {'avg': 345, 'min': 43, 'med': 119, 'p(90)': 810, 'p(95)': 1371, 'p(99)': 3582, 'max': 7644}
+==> [operator] router: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [02:01:26] killed site-a's operator-managed router pod
+  [02:04:26] nothing to restore (the operator recreated the router)
+  [02:06:26] k6 done
+  [02:06:52] heal: healthy after 24s
+--- results/20261209/operator/router
+  before: 180 ok / 0 failed (100.0%), login p50 129 ms p95 642 ms
+  fault : 541 ok / 0 failed (100.0%), login p50 117 ms p95 934 ms
+  after : 359 ok / 0 failed (100.0%), login p50 102 ms p95 435 ms
+  longest stretch without a successful login: 2.0s (from +213.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 97%, dropped None, login ms {'p(95)': 771, 'p(99)': 1411, 'max': 2011, 'avg': 202, 'min': 38, 'med': 114, 'p(90)': 434}
+==> [operator] link: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [02:08:29] stopped wan (no 443 between the sites)
+  [02:11:30] started wan
+  [02:13:20] k6 done
+  [02:14:51] heal: healthy after 89s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+--- results/20261209/operator/link
+  before: 210 ok / 0 failed (100.0%), login p50 105 ms p95 527 ms
+  fault : 2 ok / 532 failed (0.4%), login p50 621 ms p95 621 ms, failures from +8.0s to +180.0s
+  after : 0 ok / 328 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +109.0s
+  longest stretch without a successful login: 274.0s (from +16.0s after the fault)
+  failures by step: {'2_credentials': 850, '1_form': 7, '3_token': 3}
+  total: 212 ok / 860 failed, cross-site 96%, dropped 9, login ms {'med': 104, 'p(90)': 359, 'p(95)': 529, 'p(99)': 726, 'max': 1121, 'avg': 162, 'min': 42}
+==> [operator] site: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+  [02:16:22] stopped site-a (both k3s nodes)
+  [02:19:23] started site-a
+  [02:21:20] k6 done
+  [02:23:00] heal: healthy after 97s; actions: bring-online + push-state: site-b: backups to site-a 
+--- results/20261209/operator/site
+  before: 181 ok / 0 failed (100.0%), login p50 94 ms p95 327 ms
+  fault : 515 ok / 26 failed (95.2%), login p50 43 ms p95 88 ms, failures from +8.0s to +13.0s
+  after : 350 ok / 0 failed (100.0%), login p50 115 ms p95 609 ms
+  longest stretch without a successful login: 7.0s (from +5.0s after the fault)
+  failures by step: {'2_credentials': 16, '1_form': 9, '4_refresh': 1}
+  total: 1046 ok / 26 failed, cross-site 17%, dropped 9, login ms {'max': 8546, 'avg': 140, 'min': 26, 'med': 60, 'p(90)': 249, 'p(95)': 359, 'p(99)': 1121}
+==> [operator] site-planned: 3 logins/s, fault at 60s for 180s, then 120s
+  pre-check: healthy after 24s
+
+[0m
+
+[0m
+  [02:24:28] HAProxy: site-a draining (no new requests)
+  [02:24:45] site-b Infinispan: site-a taken offline (all caches)
+  [02:24:49] stopped site-a (both k3s nodes)
+  [02:27:49] started site-a (still drained in HAProxy)
+  [02:31:10] site-a healthy, bring-online + push-state done: [0mhealthy after 201s; actions: bring-online + push-state: site-b: backups to site-a 
+
+[0m
+
+[0m
+  [02:31:11] HAProxy: site-a back in rotation
+  [02:31:11] k6 done
+  [02:31:41] heal: healthy after 28s
+--- results/20261209/operator/site-planned
+  before: 181 ok / 0 failed (100.0%), login p50 145 ms p95 824 ms
+  fault : 900 ok / 0 failed (100.0%), login p50 59 ms p95 307 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 16%, dropped None, login ms {'med': 70, 'p(90)': 276, 'p(95)': 467, 'p(99)': 1007, 'max': 2599, 'avg': 136, 'min': 28}
+######## 2026-12-10 02:31:42 LAYOUT=operator: done
+######## 2026-12-10 02:31:42 back to the external layout
+==> layout: external
+==> .certs/ is complete (delete it to regenerate)
+Going to remove kc-ha-lab-wan-1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container kc-ha-lab-gossip-router-2-1  Creating
+ Container kc-ha-lab-k3s-site-b-server-1  Running
+ Container kc-ha-lab-haproxy-1  Running
+ Container kc-ha-lab-k3s-site-b-agent-1  Running
+ Container kc-ha-lab-toolbox-1  Recreate
+ Container kc-ha-lab-postgres-1  Running
+ Container kc-ha-lab-k3s-site-a-server-1  Running
+ Container kc-ha-lab-gossip-router-1-1  Creating
+ Container kc-ha-lab-k3s-site-a-agent-1  Running
+ Container kc-ha-lab-gossip-router-2-1  Created
+ Container kc-ha-lab-gossip-router-1-1  Created
+ Container kc-ha-lab-toolbox-1  Recreated
+ Container kc-ha-lab-gossip-router-2-1  Starting
+ Container kc-ha-lab-toolbox-1  Starting
+ Container kc-ha-lab-gossip-router-1-1  Starting
+ Container kc-ha-lab-gossip-router-2-1  Started
+ Container kc-ha-lab-toolbox-1  Started
+ Container kc-ha-lab-gossip-router-1-1  Started
+==> waiting for the site-a API server to write its kubeconfig
+==> waiting for the site-b API server to write its kubeconfig
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m==> site-a: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-a-agent    Ready    <none>          9h    v1.37.2+k3s1   10.10.1.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-a-server   Ready    control-plane   9h    v1.37.2+k3s1   10.10.1.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+==> site-b: waiting for both nodes to be Ready
+NAME            STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+site-b-agent    Ready    <none>          9h    v1.37.2+k3s1   10.10.2.101   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+site-b-server   Ready    control-plane   9h    v1.37.2+k3s1   10.10.2.100   <none>        K3s v1.37.2+k3s1   6.12.13-200.fc41.aarch64 (arm64)   containerd://2.3.7-k3s1
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Namespaces and secrets[0m
+  [32m✔[0m site-a: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-b: namespace and secrets (incl. TLS: infinispan-endpoint-tls, infinispan-ca, keycloak-tls)
+  [32m✔[0m site-a: removed the operator-managed Keycloak
+  [32m✔[0m site-a: removed the operator-managed Infinispan
+  [32m✔[0m site-a: OLM and operators scaled to 0 (installed, not running)
+  [32m✔[0m site-b: removed the operator-managed Keycloak
+  [32m✔[0m site-b: removed the operator-managed Infinispan
+  [32m✔[0m site-b: OLM and operators scaled to 0 (installed, not running)
+
+[1;34m==> Infinispan (official chart) in both sites [layout: external][0m
+  [32m✔[0m site-a: helm release infinispan
+  [32m✔[0m site-b: helm release infinispan
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision infinispan-859cf984cc...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision infinispan-fb5b6c864...
+
+[1;34m==> Waiting for the Infinispan cross-site view (each site must see the other online)[0m
+  [32m✔[0m site-a: {"site-b":{"status":"online"}}
+  [32m✔[0m site-b: {"site-a":{"status":"online"}}
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-a[0m
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision keycloak-5cd7c64cbc...
+
+[1;34m==> Keycloak (codecentric/keycloakx) in site-b[0m
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 2 pods at revision keycloak-75f59dbfff...
+
+[1;34m==> Done. Keycloak through the load balancer: http://localhost:18080 (admin console: /admin)[0m
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> site-a: network reachability from a pod [layout: external][0m
+  [32m✔[0m open    postgres (10.10.1.10:5432)
+  [32m✔[0m blocked site-b API server (10.10.2.100:6443)
+  [32m✔[0m blocked site-b server node: Keycloak NodePort (HTTPS) (10.10.2.100:30443)
+  [32m✔[0m blocked site-b agent node: Keycloak NodePort (HTTPS) (10.10.2.101:30443)
+  [32m✔[0m blocked postgres via the site-b network (10.10.2.10:5432)
+  [32m✔[0m open    gossip-router-1 (10.10.1.21:7900)
+  [32m✔[0m open    gossip-router-2 (10.10.1.22:7900)
+
+[1;34m==> site-b: network reachability from a pod [layout: external][0m
+  [32m✔[0m open    postgres (10.10.2.10:5432)
+  [32m✔[0m blocked site-a API server (10.10.1.100:6443)
+  [32m✔[0m blocked site-a server node: Keycloak NodePort (HTTPS) (10.10.1.100:30443)
+  [32m✔[0m blocked site-a agent node: Keycloak NodePort (HTTPS) (10.10.1.101:30443)
+  [32m✔[0m blocked postgres via the site-a network (10.10.1.10:5432)
+  [32m✔[0m open    gossip-router-1 (10.10.2.21:7900)
+  [32m✔[0m open    gossip-router-2 (10.10.2.22:7900)
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m
+[1;34m==> Pods[0m
+  [32m✔[0m site-a: all pods Running and Ready
+  [32m✔[0m site-b: all pods Running and Ready
+
+[1;34m==> Infinispan cross-site status (per Keycloak cache)[0m
+  [32m✔[0m site-a/actionTokens -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/authenticationSessions -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/loginFailures -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-a/work -> {"site-b":{"status":"online"}}
+  [32m✔[0m site-b/actionTokens -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/authenticationSessions -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/loginFailures -> {"site-a":{"status":"online"}}
+  [32m✔[0m site-b/work -> {"site-a":{"status":"online"}}
+
+[1;34m==> Hot Rod TLS between Keycloak and Infinispan[0m
+  [32m✔[0m site-a: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-a: plain HTTP to 11222 refused
+  [32m✔[0m site-a: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+  [32m✔[0m site-b: Infinispan 11222 is TLS (Hot Rod + REST)
+  [32m✔[0m site-b: plain HTTP to 11222 refused
+  [32m✔[0m site-b: 4/4 Keycloak connections use TLS (TLSv1.3 TLS_AES_256_GCM_SHA384)
+
+[1;34m==> HTTPS between the load balancer and Keycloak[0m
+  [32m✔[0m 10.10.1.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.1.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.100: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m 10.10.2.101: HTTPS 30443 -> 200, management HTTPS 30090 -> 200 (certificate checked), plain HTTP 30080 refused
+  [32m✔[0m HAProxy -> site-a-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-a-agent: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-server: UP (L7OK over TLS, certificate verified)
+  [32m✔[0m HAProxy -> site-b-agent: UP (L7OK over TLS, certificate verified)
+
+[1;34m==> Infinispan replication: write in site-a, read in site-b[0m
+  [32m✔[0m site-b read 'written-in-site-a'
+
+[1;34m==> HAProxy backends[0m
+  site-a-server  UP
+  site-a-agent   UP
+  site-b-server  UP
+  site-b-agent   UP
+
+[1;34m==> Logins through the load balancer (round robin, no stickiness)[0m
+  #1  ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  #2  ✔ form=site-b-agent  login=site-a-server token=site-a-agent  (cross-site)
+  #3  ✔ form=site-b-server login=site-b-agent  token=site-a-server (cross-site)
+  #4  ✔ form=site-a-agent  login=site-b-server token=site-b-agent  (cross-site)
+  #5  ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  #6  ✔ form=site-b-agent  login=site-a-server token=site-a-agent  (cross-site)
+  #7  ✔ form=site-b-server login=site-b-agent  token=site-a-server (cross-site)
+  #8  ✔ form=site-a-agent  login=site-b-server token=site-b-agent  (cross-site)
+  #9  ✔ form=site-a-server login=site-a-agent  token=site-b-server (cross-site)
+  #10 ✔ form=site-b-agent  login=site-a-server token=site-a-agent  (cross-site)
+  logins ok: 10/10  (spanning both sites: 10)
+######## 2026-12-10 02:35:19 external layout verified

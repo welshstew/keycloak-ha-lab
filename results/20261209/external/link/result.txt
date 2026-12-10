@@ -1,0 +1,7 @@
+--- results/20261209/external/link
+  before: 181 ok / 0 failed (100.0%), login p50 89 ms p95 306 ms
+  fault : 4 ok / 529 failed (0.8%), login p50 4630 ms p95 4682 ms, failures from +10.0s to +180.0s
+  after : 0 ok / 357 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +118.0s
+  longest stretch without a successful login: 274.0s (from +25.0s after the fault)
+  failures by step: {'1_form': 4, '2_credentials': 868, '3_token': 14}
+  total: 185 ok / 886 failed, cross-site 97%, dropped 10, login ms {'avg': 188, 'min': 38, 'med': 89, 'p(90)': 194, 'p(95)': 400, 'p(99)': 4612, 'max': 4682}

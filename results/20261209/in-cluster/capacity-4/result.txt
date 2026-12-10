@@ -1,0 +1,3 @@
+--- results/20261209/in-cluster/capacity-4
+  before: 481 ok / 0 failed (100.0%), login p50 123 ms p95 1167 ms
+  total: 481 ok / 0 failed, cross-site 94%, dropped None, login ms {'p(95)': 1167, 'p(99)': 2333, 'max': 3126, 'avg': 280, 'min': 47, 'med': 123, 'p(90)': 694}

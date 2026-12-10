@@ -1,0 +1,78 @@
+{
+  "dir": "results/20261209/external/link",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      62,
+      "stopped both GossipRouters (sites cannot replicate)"
+    ],
+    [
+      243,
+      "started both GossipRouters"
+    ],
+    [
+      362,
+      "k6 done"
+    ],
+    [
+      450,
+      "heal: healthy after 87s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a"
+    ]
+  ],
+  "before": {
+    "ok": 181,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 89,
+    "login_ms_p95": 306,
+    "login_ms_p99": 556
+  },
+  "fault": {
+    "ok": 4,
+    "failed": 529,
+    "success_rate": 0.0075,
+    "login_ms_p50": 4630,
+    "login_ms_p95": 4682,
+    "login_ms_p99": 4682,
+    "first_failure_s": 10.0,
+    "last_failure_s": 180.0
+  },
+  "after": {
+    "ok": 0,
+    "failed": 357,
+    "success_rate": 0.0,
+    "login_ms_p50": null,
+    "login_ms_p95": null,
+    "login_ms_p99": null,
+    "first_failure_s": 0.0,
+    "last_failure_s": 118.0
+  },
+  "longest_gap_without_success_s": 274.0,
+  "longest_gap_starts_at_s_after_fault": 25.0,
+  "failures_by_step": {
+    "1_form": 4,
+    "2_credentials": 868,
+    "3_token": 14
+  },
+  "summary": {
+    "iterations": 1071,
+    "login_ok": 185,
+    "login_failed": 886,
+    "login_ok_rate": 0.17273576097105509,
+    "cross_site_rate": 0.972972972972973,
+    "dropped_iterations": 10,
+    "rate": 3,
+    "login_ms": {
+      "avg": 188,
+      "min": 38,
+      "med": 89,
+      "p(90)": 194,
+      "p(95)": 400,
+      "p(99)": 4612,
+      "max": 4682
+    }
+  }
+}

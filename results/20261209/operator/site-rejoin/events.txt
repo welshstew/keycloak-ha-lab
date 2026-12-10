@@ -1,0 +1,8 @@
+1796872842 k6 start rate=3
+1796872907 stopped site-a (both k3s nodes)
+1796873087 HAProxy: site-a held out (maint) before it starts
+1796873087 started site-a
+1796873304 site-a healthy, bring-online + push-state done: healthy after 216s; actions: bring-online + push-state: site-b: backups to site-a 
+1796873305 HAProxy: site-a back in rotation
+1796873305 k6 done
+1796873334 heal: healthy after 27s

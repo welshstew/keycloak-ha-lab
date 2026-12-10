@@ -1,0 +1,80 @@
+{
+  "dir": "results/20261209/in-cluster/site-rejoin",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      65,
+      "stopped site-a (both k3s nodes)"
+    ],
+    [
+      246,
+      "HAProxy: site-a held out (maint) before it starts"
+    ],
+    [
+      246,
+      "started site-a"
+    ],
+    [
+      394,
+      "site-a healthy, bring-online + push-state done: healthy after 147s; actions: bring-online + push-state: site-b: backups to site-a"
+    ],
+    [
+      395,
+      "HAProxy: site-a back in rotation"
+    ],
+    [
+      396,
+      "k6 done"
+    ],
+    [
+      426,
+      "heal: healthy after 28s"
+    ]
+  ],
+  "before": {
+    "ok": 182,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 124,
+    "login_ms_p95": 777,
+    "login_ms_p99": 1268
+  },
+  "fault": {
+    "ok": 863,
+    "failed": 25,
+    "success_rate": 0.9718,
+    "login_ms_p50": 58,
+    "login_ms_p95": 409,
+    "login_ms_p99": 3057,
+    "first_failure_s": 0.0,
+    "last_failure_s": 14.0
+  },
+  "longest_gap_without_success_s": 6.0,
+  "longest_gap_starts_at_s_after_fault": 0.0,
+  "failures_by_step": {
+    "3_token": 1,
+    "1_form": 14,
+    "2_credentials": 10
+  },
+  "summary": {
+    "iterations": 1070,
+    "login_ok": 1045,
+    "login_failed": 25,
+    "login_ok_rate": 0.9766355140186916,
+    "cross_site_rate": 0.16937799043062202,
+    "dropped_iterations": 10,
+    "rate": 3,
+    "login_ms": {
+      "p(95)": 515,
+      "p(99)": 1939,
+      "max": 6076,
+      "avg": 174,
+      "min": 29,
+      "med": 70,
+      "p(90)": 296
+    }
+  }
+}

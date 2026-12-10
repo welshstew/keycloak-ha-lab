@@ -1,0 +1,36 @@
+{
+  "dir": "results/20261209/external/capacity-8",
+  "events": [
+    [
+      0,
+      "k6 start rate=8"
+    ]
+  ],
+  "before": {
+    "ok": 961,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 84,
+    "login_ms_p95": 559,
+    "login_ms_p99": 901
+  },
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 961,
+    "login_ok": 961,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.9334027055150884,
+    "dropped_iterations": null,
+    "rate": 8,
+    "login_ms": {
+      "p(95)": 559,
+      "p(99)": 869,
+      "max": 1235,
+      "avg": 151,
+      "min": 34,
+      "med": 84,
+      "p(90)": 363
+    }
+  }
+}

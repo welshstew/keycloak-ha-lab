@@ -1,0 +1,6 @@
+--- results/20261209/in-cluster/site-rejoin
+  before: 182 ok / 0 failed (100.0%), login p50 124 ms p95 777 ms
+  fault : 863 ok / 25 failed (97.2%), login p50 58 ms p95 409 ms, failures from +0.0s to +14.0s
+  longest stretch without a successful login: 6.0s (from +0.0s after the fault)
+  failures by step: {'3_token': 1, '1_form': 14, '2_credentials': 10}
+  total: 1045 ok / 25 failed, cross-site 17%, dropped 10, login ms {'p(95)': 515, 'p(99)': 1939, 'max': 6076, 'avg': 174, 'min': 29, 'med': 70, 'p(90)': 296}

@@ -1,0 +1,5 @@
+1796863562 k6 start rate=3
+1796863623 stopped k3s-site-a-agent
+1796863804 started k3s-site-a-agent
+1796863923 k6 done
+1796863949 heal: healthy after 24s

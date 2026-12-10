@@ -1,0 +1,5 @@
+1796864385 k6 start rate=3
+1796864456 stopped wan (no 443 between the sites)
+1796864636 started wan
+1796864746 k6 done
+1796864833 heal: healthy after 85s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 

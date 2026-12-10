@@ -1,0 +1,6 @@
+--- results/20261209/external/site-rejoin
+  before: 182 ok / 0 failed (100.0%), login p50 121 ms p95 987 ms
+  fault : 869 ok / 21 failed (97.6%), login p50 56 ms p95 366 ms, failures from +0.0s to +10.0s
+  longest stretch without a successful login: 10.0s (from +0s after the fault)
+  failures by step: {'3_token': 2, '1_form': 4, '2_credentials': 15}
+  total: 1051 ok / 21 failed, cross-site 17%, dropped 8, login ms {'max': 12765, 'avg': 190, 'min': 29, 'med': 65, 'p(90)': 274, 'p(95)': 485, 'p(99)': 3060}

@@ -1,0 +1,6 @@
+--- results/20261209/in-cluster/kc-pod
+  before: 181 ok / 0 failed (100.0%), login p50 89 ms p95 404 ms
+  fault : 539 ok / 0 failed (100.0%), login p50 107 ms p95 500 ms
+  after : 361 ok / 0 failed (100.0%), login p50 87 ms p95 226 ms
+  longest stretch without a successful login: 2.0s (from +53.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 98%, dropped None, login ms {'med': 96, 'p(90)': 250, 'p(95)': 393, 'p(99)': 867, 'max': 2253, 'avg': 141, 'min': 38}

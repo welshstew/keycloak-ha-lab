@@ -1,0 +1,5 @@
+1796862737 k6 start rate=3
+1796862798 killed site-a keycloak-0
+1796862978 nothing to restore (StatefulSet recreates the pod)
+1796863098 k6 done
+1796863124 heal: healthy after 24s

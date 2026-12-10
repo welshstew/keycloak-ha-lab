@@ -1,0 +1,70 @@
+{
+  "dir": "results/20261209/in-cluster/router",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      62,
+      "scaled site-a xsite-router to 0"
+    ],
+    [
+      243,
+      "scaled site-a xsite-router to 1"
+    ],
+    [
+      362,
+      "k6 done"
+    ],
+    [
+      387,
+      "heal: healthy after 23s"
+    ]
+  ],
+  "before": {
+    "ok": 179,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 97,
+    "login_ms_p95": 464,
+    "login_ms_p99": 722
+  },
+  "fault": {
+    "ok": 544,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 106,
+    "login_ms_p95": 223,
+    "login_ms_p99": 299
+  },
+  "after": {
+    "ok": 358,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 94,
+    "login_ms_p95": 447,
+    "login_ms_p99": 895
+  },
+  "longest_gap_without_success_s": 1.0,
+  "longest_gap_starts_at_s_after_fault": 299.0,
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 1081,
+    "login_ok": 1081,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.9925994449583718,
+    "dropped_iterations": null,
+    "rate": 3,
+    "login_ms": {
+      "max": 1359,
+      "avg": 129,
+      "min": 36,
+      "med": 102,
+      "p(90)": 197,
+      "p(95)": 285,
+      "p(99)": 672
+    }
+  }
+}

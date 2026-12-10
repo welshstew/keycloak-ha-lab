@@ -1,0 +1,5 @@
+--- results/20261209/external/site-planned
+  before: 180 ok / 0 failed (100.0%), login p50 87 ms p95 237 ms
+  fault : 900 ok / 0 failed (100.0%), login p50 47 ms p95 234 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 17%, dropped None, login ms {'max': 876, 'avg': 84, 'min': 24, 'med': 52, 'p(90)': 147, 'p(95)': 232, 'p(99)': 543}

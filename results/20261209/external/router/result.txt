@@ -1,0 +1,6 @@
+--- results/20261209/external/router
+  before: 180 ok / 0 failed (100.0%), login p50 86 ms p95 338 ms
+  fault : 543 ok / 0 failed (100.0%), login p50 100 ms p95 216 ms
+  after : 358 ok / 0 failed (100.0%), login p50 88 ms p95 270 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 99%, dropped None, login ms {'p(99)': 489, 'max': 894, 'avg': 113, 'min': 36, 'med': 94, 'p(90)': 174, 'p(95)': 241}

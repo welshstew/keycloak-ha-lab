@@ -1,0 +1,70 @@
+{
+  "dir": "results/20261209/in-cluster/node",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      61,
+      "stopped k3s-site-a-agent"
+    ],
+    [
+      242,
+      "started k3s-site-a-agent"
+    ],
+    [
+      361,
+      "k6 done"
+    ],
+    [
+      387,
+      "heal: healthy after 24s"
+    ]
+  ],
+  "before": {
+    "ok": 181,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 100,
+    "login_ms_p95": 439,
+    "login_ms_p99": 691
+  },
+  "fault": {
+    "ok": 541,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 100,
+    "login_ms_p95": 330,
+    "login_ms_p99": 4046
+  },
+  "after": {
+    "ok": 356,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 122,
+    "login_ms_p95": 1665,
+    "login_ms_p99": 2698
+  },
+  "longest_gap_without_success_s": 2.0,
+  "longest_gap_starts_at_s_after_fault": 210.0,
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 1078,
+    "login_ok": 1078,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.9202226345083488,
+    "dropped_iterations": 2,
+    "rate": 3,
+    "login_ms": {
+      "p(99)": 3297,
+      "max": 6306,
+      "avg": 274,
+      "min": 35,
+      "med": 104,
+      "p(90)": 440,
+      "p(95)": 1131
+    }
+  }
+}

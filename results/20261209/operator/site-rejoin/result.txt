@@ -1,0 +1,6 @@
+--- results/20261209/operator/site-rejoin
+  before: 181 ok / 1 failed (99.5%), login p50 126 ms p95 490 ms, failures from +64.0s to +64.0s
+  fault : 852 ok / 38 failed (95.7%), login p50 69 ms p95 629 ms, failures from +2.0s to +13.0s
+  longest stretch without a successful login: 9.0s (from +0s after the fault)
+  failures by step: {'5_logout': 1, '3_token': 1, '1_form': 7, '2_credentials': 30}
+  total: 1033 ok / 39 failed, cross-site 17%, dropped 9, login ms {'max': 3574, 'avg': 165, 'min': 29, 'med': 81, 'p(90)': 345, 'p(95)': 604, 'p(99)': 1381}

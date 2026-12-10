@@ -1,0 +1,6 @@
+--- results/20261209/operator/link-fenced
+  before: 209 ok / 0 failed (100.0%), login p50 196 ms p95 3520 ms
+  fault : 822 ok / 41 failed (95.2%), login p50 73 ms p95 521 ms, failures from +2.0s to +16.0s
+  longest stretch without a successful login: 17.0s (from +0s after the fault)
+  failures by step: {'3_token': 3, '1_form': 12, '2_credentials': 26}
+  total: 1031 ok / 41 failed, cross-site 18%, dropped 9, login ms {'avg': 289, 'min': 30, 'med': 90, 'p(90)': 631, 'p(95)': 1220, 'p(99)': 3603, 'max': 10311}

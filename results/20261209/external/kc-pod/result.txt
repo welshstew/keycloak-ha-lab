@@ -1,0 +1,6 @@
+--- results/20261209/external/kc-pod
+  before: 182 ok / 0 failed (100.0%), login p50 78 ms p95 202 ms
+  fault : 540 ok / 0 failed (100.0%), login p50 79 ms p95 271 ms
+  after : 359 ok / 0 failed (100.0%), login p50 80 ms p95 228 ms
+  longest stretch without a successful login: 2.0s (from +42.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 100%, dropped None, login ms {'p(90)': 163, 'p(95)': 241, 'p(99)': 376, 'max': 2053, 'avg': 99, 'min': 33, 'med': 80}

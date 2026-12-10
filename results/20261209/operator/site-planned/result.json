@@ -1,0 +1,78 @@
+{
+  "dir": "results/20261209/operator/site-planned",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      62,
+      "HAProxy: site-a draining (no new requests)"
+    ],
+    [
+      79,
+      "site-b Infinispan: site-a taken offline (all caches)"
+    ],
+    [
+      83,
+      "stopped site-a (both k3s nodes)"
+    ],
+    [
+      263,
+      "started site-a (still drained in HAProxy)"
+    ],
+    [
+      464,
+      "site-a healthy, bring-online + push-state done: \u001b[0mhealthy after 201s; actions: bring-online + push-state: site-b: backups to site-a"
+    ],
+    [
+      465,
+      "HAProxy: site-a back in rotation"
+    ],
+    [
+      465,
+      "k6 done"
+    ],
+    [
+      495,
+      "heal: healthy after 28s"
+    ]
+  ],
+  "before": {
+    "ok": 181,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 145,
+    "login_ms_p95": 824,
+    "login_ms_p99": 1867
+  },
+  "fault": {
+    "ok": 900,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 59,
+    "login_ms_p95": 307,
+    "login_ms_p99": 858
+  },
+  "longest_gap_without_success_s": 1.0,
+  "longest_gap_starts_at_s_after_fault": 298.0,
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 1081,
+    "login_ok": 1081,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.16096207215541167,
+    "dropped_iterations": null,
+    "rate": 3,
+    "login_ms": {
+      "med": 70,
+      "p(90)": 276,
+      "p(95)": 467,
+      "p(99)": 1007,
+      "max": 2599,
+      "avg": 136,
+      "min": 28
+    }
+  }
+}

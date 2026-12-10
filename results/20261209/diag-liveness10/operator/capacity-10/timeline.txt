@@ -1,0 +1,14 @@
+t(s from start)  ok  failed   (10 s buckets; F = fault, R = restore)
+     0      5      0  #####
+    10     33      4  #################################xxxx
+    20     35     11  ###################################xxxxxxxxxxx
+    30     11     65  ###########xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    40      8     47  ########xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    50     13     86  #############xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    60      8    114  ########xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    70      1    175  #xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    80     26      0  ##########################
+    90     39     30  #######################################xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   100     42     45  ########################################xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   110     16    144  ################xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   120      2    115  ##xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

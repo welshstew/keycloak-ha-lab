@@ -1,0 +1,6 @@
+--- results/20261209/external/link-fenced
+  before: 172 ok / 0 failed (100.0%), login p50 1479 ms p95 6705 ms
+  fault : 847 ok / 46 failed (94.8%), login p50 67 ms p95 263 ms, failures from +4.0s to +279.0s
+  longest stretch without a successful login: 18.0s (from +0s after the fault)
+  failures by step: {'3_token': 3, '1_form': 11, '2_credentials': 32}
+  total: 1019 ok / 46 failed, cross-site 14%, dropped 15, login ms {'max': 11829, 'avg': 491, 'min': 34, 'med': 76, 'p(90)': 971, 'p(95)': 3999, 'p(99)': 6275}

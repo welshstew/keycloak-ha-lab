@@ -1,0 +1,79 @@
+{
+  "dir": "results/20261209/in-cluster/site",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      64,
+      "stopped site-a (both k3s nodes)"
+    ],
+    [
+      245,
+      "started site-a"
+    ],
+    [
+      361,
+      "k6 done"
+    ],
+    [
+      419,
+      "heal: healthy after 55s; actions: bring-online + push-state: site-b: backups to site-a"
+    ]
+  ],
+  "before": {
+    "ok": 182,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 107,
+    "login_ms_p95": 581,
+    "login_ms_p99": 1194
+  },
+  "fault": {
+    "ok": 508,
+    "failed": 31,
+    "success_rate": 0.9425,
+    "login_ms_p50": 45,
+    "login_ms_p95": 125,
+    "login_ms_p99": 236,
+    "first_failure_s": 2.0,
+    "last_failure_s": 16.0
+  },
+  "after": {
+    "ok": 305,
+    "failed": 45,
+    "success_rate": 0.8714,
+    "login_ms_p50": 118,
+    "login_ms_p95": 545,
+    "login_ms_p99": 1710,
+    "first_failure_s": 88.0,
+    "last_failure_s": 115.0
+  },
+  "longest_gap_without_success_s": 7.0,
+  "longest_gap_starts_at_s_after_fault": 5.0,
+  "failures_by_step": {
+    "3_token": 43,
+    "1_form": 10,
+    "4_refresh": 1,
+    "2_credentials": 22
+  },
+  "summary": {
+    "iterations": 1071,
+    "login_ok": 995,
+    "login_failed": 76,
+    "login_ok_rate": 0.9290382819794585,
+    "cross_site_rate": 0.21485943775100402,
+    "dropped_iterations": 10,
+    "rate": 3,
+    "login_ms": {
+      "p(95)": 400,
+      "p(99)": 891,
+      "max": 3790,
+      "avg": 127,
+      "min": 26,
+      "med": 64,
+      "p(90)": 246
+    }
+  }
+}

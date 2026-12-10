@@ -1,0 +1,7 @@
+--- results/20261209/repeat/operator/ispn-pod
+  before: 168 ok / 0 failed (100.0%), login p50 525 ms p95 7314 ms
+  fault : 289 ok / 251 failed (53.5%), login p50 125 ms p95 1746 ms, failures from +7.0s to +179.0s
+  after : 173 ok / 188 failed (47.9%), login p50 96 ms p95 296 ms, failures from +0.0s to +120.0s
+  longest stretch without a successful login: 5.0s (from +1.0s after the fault)
+  failures by step: {'2_credentials': 29, '3_token': 410}
+  total: 630 ok / 439 failed, cross-site 91%, dropped 11, login ms {'p(99)': 7838, 'max': 10957, 'avg': 723, 'min': 46, 'med': 135, 'p(90)': 1814, 'p(95)': 4766}

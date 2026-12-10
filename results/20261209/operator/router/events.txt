@@ -1,0 +1,5 @@
+1796868024 k6 start rate=3
+1796868086 killed site-a's operator-managed router pod
+1796868266 nothing to restore (the operator recreated the router)
+1796868386 k6 done
+1796868412 heal: healthy after 24s

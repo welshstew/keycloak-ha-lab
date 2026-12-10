@@ -1,0 +1,4 @@
+--- results/20261209/in-cluster/capacity-12
+  before: 1388 ok / 1 failed (99.9%), login p50 371 ms p95 7558 ms, failures from +47.0s to +47.0s
+  failures by step: {'3_token': 1}
+  total: 1388 ok / 1 failed, cross-site 80%, dropped 51, login ms {'p(99)': 9420, 'max': 13414, 'avg': 1835, 'min': 38, 'med': 370, 'p(90)': 6156, 'p(95)': 7556}

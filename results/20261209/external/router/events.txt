@@ -1,0 +1,5 @@
+1796860128 k6 start rate=3
+1796860189 stopped gossip-router-1 (of 2 shared routers)
+1796860370 started gossip-router-1
+1796860489 k6 done
+1796860514 heal: healthy after 23s

@@ -8,3 +8,8 @@
 openshift/openshift.env
 openshift/.certs/
 openshift/rendered/
+
+# Load-test raw data (summaries, timelines and results are kept)
+results/**/k6.csv.gz
+results/**/k6.log
+loadtest/__pycache__/

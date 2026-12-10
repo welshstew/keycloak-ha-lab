@@ -1,0 +1,7 @@
+--- results/20261209/operator/link
+  before: 210 ok / 0 failed (100.0%), login p50 105 ms p95 527 ms
+  fault : 2 ok / 532 failed (0.4%), login p50 621 ms p95 621 ms, failures from +8.0s to +180.0s
+  after : 0 ok / 328 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +109.0s
+  longest stretch without a successful login: 274.0s (from +16.0s after the fault)
+  failures by step: {'2_credentials': 850, '1_form': 7, '3_token': 3}
+  total: 212 ok / 860 failed, cross-site 96%, dropped 9, login ms {'med': 104, 'p(90)': 359, 'p(95)': 529, 'p(99)': 726, 'max': 1121, 'avg': 162, 'min': 42}
