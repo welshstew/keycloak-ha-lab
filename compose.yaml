@@ -215,6 +215,8 @@ services:
       - "${LB_STATS_PORT:-18404}:8404"  # HAProxy statistics page
     volumes:
       - ./config/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,Z
+      # The lab CA, to check Keycloak's HTTPS certificate (lab.sh up creates it)
+      - ./.certs/ca.crt:/usr/local/etc/haproxy/ca.crt:ro,Z
     networks:
       site-a-net: { ipv4_address: 10.10.1.5 }
       site-b-net: { ipv4_address: 10.10.2.5 }

@@ -19,7 +19,10 @@ Infinispan Helm chart 0.9.0, keycloakx chart 7.4.0, Infinispan Operator
 `./lab.sh verify` runs the isolation checks, the per-cache cross-site
 status, the layout-specific TLS checks, the Hot Rod TLS checks (the 11222
 connector is TLS, plain HTTP is refused, and every connection from a Keycloak
-pod uses TLS, as Infinispan's connection list reports it), a REST write in site-a read back in
+pod uses TLS, as Infinispan's connection list reports it), the HTTPS checks
+between the load balancer and Keycloak (each node's 30443 and 30090 answer
+over TLS with the certificate checked, 30080 refuses plain HTTP, and
+HAProxy's TLS health checks pass for all 4 backends), a REST write in site-a read back in
 site-b, and 10 browser-style logins (authorization code + PKCE) through the
 round-robin load balancer. `./lab.sh failover` stops both k3s nodes of
 site-a, measures the time until logins work again, restores site-a, and runs
@@ -32,7 +35,8 @@ site-a, measures the time until logins work again, restores site-a, and runs
 | TLS on the cross-site path | off | routers `TLSv1.3`, client certificates required; `ISPN080060` (transport TLS) in all 4 Infinispan pods | operator-created routers `TLSv1.3`, `-tls_client_auth need` | Infinispan overlay (password from `${env.XSITE_TLS_PASSWORD}`) tested on k3s: `ISPN080060` in all 4 pods, 10/10 logins |
 | Logins through the LB | 10/10, all spanning both sites | 10/10, all spanning both sites | 10/10, all spanning both sites | not run |
 | TLS between Keycloak and Infinispan (Hot Rod) | `ISPN080018 … https://0.0.0.0:11222, TLS`; plain HTTP refused; 4/4 Keycloak connections per site `TLSv1.3` `TLS_AES_256_GCM_SHA384` | the same, together with transport TLS | the same (operator `endpointEncryption: Secret`) | Secrets and values updated; not run |
-| Site-a lost, logins working again | **29 s** (`takeOffline.minWait: 10000`), **145 s** (`minWait: 60000`); **27 s** with Hot Rod TLS | **33 s** | **31 s**; **32 s** with Hot Rod TLS | not run |
+| TLS between the load balancer and Keycloak | HAProxy re-encrypts: 4/4 backends `UP`, `L7OK` over TLS with the certificate verified; 30443/30090 HTTPS 200 on all 4 nodes; 30080 refused | the same | the same (operator `http.tlsSecret`) | Service-CA certificate + re-encrypt Routes rendered; not run |
+| Site-a lost, logins working again | **29 s** (`takeOffline.minWait: 10000`), **145 s** (`minWait: 60000`); **27 s** with Hot Rod TLS; **33 s** with Hot Rod TLS + HTTPS | **33 s** | **31 s**; **32 s** with Hot Rod TLS; **40 s** with Hot Rod TLS + HTTPS | not run |
 | During the outage | 5/5 logins, site-b alone | 5/5 | 5/5 | not run |
 | After restoring site-a | bring-online + push-state HTTP 200, 6/6 logins | 6/6 | 6/6 | not run |
 | Switching layouts | each switch (external → in-cluster → operator → external) followed by a full verify: pass | | | |
@@ -230,6 +234,32 @@ with `failurePolicy: FAIL` fails, and so does the login.
     700 MiB free. The idle OLM and operators used about 0.3 GiB per cluster.
     Helm deploys now scale them to zero (`operators_idle`).
 
+### HTTPS between the load balancer and Keycloak
+
+32. **HAProxy needs `check-ssl` when the health check uses another port.**
+    With `ssl` on the server and `check port 30090`, HAProxy sent the check
+    as plain HTTP to Keycloak's (now HTTPS) management port. All 4 backends
+    went `DOWN` with `Socket error`, and every request got 503, although
+    Keycloak served HTTPS correctly. *Checked:* a separate debug HAProxy with
+    `option log-health-checks`. `ssl` alone fails, `ssl … check-ssl` passes,
+    and traffic through that server returns 200 with the certificate
+    verified.
+33. **The management port follows HTTPS by default**
+    (`http-management-scheme=inherited`), so probes and LB health checks
+    must use HTTPS too. The keycloakx chart does this with
+    `http.internalScheme: HTTPS`; the Keycloak Operator does it by itself.
+34. **One `kubernetes.io/tls` Secret works for every installer.** keycloakx
+    (`KC_HTTPS_CERTIFICATE_FILE/KEY_FILE`), the Keycloak Operator
+    (`http.tlsSecret`), and the OpenShift service CA (which writes that
+    format) all use it. The operator also takes `http.annotations` for its
+    Service, so the service-CA annotation needs no change to a resource it
+    owns. `keytool` cannot write a PEM key, so the lab exports it with a
+    few lines of Java in the Infinispan image (no `openssl` needed).
+35. **A load balancer that connects to IPs must be told the name to check.**
+    HAProxy reaches NodePorts by IP, so `verifyhost keycloak.keycloak.svc`
+    (and the same name as SNI) gives it a name to check, and the certificate
+    carries it.
+
 ## Corrections to earlier versions of this lab
 
 - **Keycloak discovery:** earlier versions set the `kubernetes` cache stack
@@ -275,8 +305,11 @@ with `failurePolicy: FAIL` fails, and so does the login.
   balancer have not run on OpenShift.
 - **The Data Grid and RHBK Operators** (the Red Hat builds), and newer
   upstream operator versions (`Cache` `v2beta1`).
-- **HTTPS to Keycloak** (between the LB and Keycloak): off in all layouts.
-  Hot Rod TLS is on and tested since 2026-12-09.
+- **HTTPS between clients and the lab's HAProxy**: still plain HTTP
+  (`http://localhost:18080`). The hop from HAProxy to Keycloak is HTTPS and
+  tested.
+- **OpenShift re-encrypt Routes with the service-CA certificate**: rendered,
+  not run.
 - **Hot Rod TLS with the OpenShift service CA** (the default there with the
   operator): documented from the sources, not run.
 - **Load and long-running behaviour:** only functional tests and one site

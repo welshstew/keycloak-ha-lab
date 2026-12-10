@@ -48,8 +48,8 @@ spec:
       ports:
         - port: 7900
 ---
-# 4. The OpenShift router -> Keycloak (the global Route on 8080, the health
-#    Route on the management port 9000).
+# 4. The OpenShift router -> Keycloak over HTTPS (re-encrypt Routes: the
+#    global Route on 8443, the health Route on the management port 9000).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -65,7 +65,7 @@ spec:
             matchLabels:
               policy-group.network.openshift.io/ingress: ""
       ports:
-        - port: 8080
+        - port: 8443
         - port: 9000
 ---
 # 5. Cluster monitoring (user workload monitoring) -> metrics. Remove if you

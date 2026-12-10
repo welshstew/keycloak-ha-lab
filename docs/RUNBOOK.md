@@ -95,6 +95,7 @@ The secrets come from environment variables, so no password is in git:
 | `keycloak-secrets` | `admin-username`, `admin-password`, `ispn-username`, `ispn-password` | keycloakx `extraEnv` |
 | `infinispan-endpoint-tls` | `keystore.p12` (the site's `hotrod-<site>.p12`), `alias` (`server`), `password`, `ca.crt` | Infinispan: `deploy.ssl.endpointSecretName` (chart) or `endpointEncryption.certSecretName` (operator). Hot Rod TLS |
 | `infinispan-ca` | `ca.crt` | Keycloak's trust store (`KC_TRUSTSTORE_PATHS`, or `truststores` in the operator layout) |
+| `keycloak-tls` (`kubernetes.io/tls`) | `tls.crt` (the site's certificate chain), `tls.key` | Keycloak's HTTPS (`KC_HTTPS_CERTIFICATE_FILE/KEY_FILE`, or the operator's `http.tlsSecret`). HAProxy checks it with the lab CA |
 | `xsite-tls` (**layout A**) | `router.p12`, `transport.p12`, `truststore.p12`, `password` | the GossipRouter chart and the Infinispan transport realm (§5b) |
 
 ### 2b. Helm install (official chart, from its git tag)
@@ -252,7 +253,7 @@ To take a site out cleanly, without errors for users:
 
 1. Drain it from the LB. Using the HAProxy runtime API:
    ```sh
-   podman compose exec haproxy sh -c 'echo "set server keycloak/site-a-server state maint" | socat stdio /tmp/haproxy.sock'
+   podman compose exec haproxy sh -c 'echo "set server keycloak-sites/site-a-server state maint" | socat stdio /tmp/haproxy.sock'
    ```
    (repeat for `site-a-agent`), or comment the servers out and reload.
 2. Take the backup offline in the **other** site's Infinispan:
@@ -399,7 +400,7 @@ All layouts side by side, and what each result means: [FINDINGS.md](FINDINGS.md)
 | Logins through the LB | 10/10; all 10 spanned both sites |
 | Hot Rod TLS | every Keycloak connection `TLSv1.3` (4/4 per site, all layouts); plain HTTP to 11222 refused |
 | Site-a lost, time to detect | GossipRouters drop site-a's members within 1 s; site-b's Infinispan logs `site(s) leaving: site-a` 1 s later; HAProxy marks site-a DOWN after about 6 s |
-| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s**. Operators: **31 s**. With Hot Rod TLS: **27 s** (external), **32 s** (operators) |
+| Site-a lost, logins working again | **29 s** with `takeOffline.minWait: 10000`; **145 s** with `minWait: 60000`. Layout A: **33 s**. Operators: **31 s**. With Hot Rod TLS: **27 s** (external), **32 s** (operators). With Hot Rod TLS + HTTPS to Keycloak: **33 s** (external), **40 s** (operators) |
 | During the outage | 5/5 logins served by site-b alone |
 | Recovery | `bring-online` + `start-push-state` both HTTP 200; then 6/6 logins across both sites |
 

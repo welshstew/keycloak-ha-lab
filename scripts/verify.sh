@@ -68,6 +68,28 @@ for s in "${SITES[@]}"; do
   else bad "$s: $tls/$total Keycloak connections use TLS"; rc=1; fi
 done
 
+log "HTTPS between the load balancer and Keycloak"
+# From the toolbox (on both site networks), as HAProxy connects: to each
+# node's NodePorts, checking the certificate against the lab CA and the name
+# keycloak.keycloak.svc.
+KC_NAME=keycloak.keycloak.svc
+for ip in 10.10.1.100 10.10.1.101 10.10.2.100 10.10.2.101; do
+  tls=$(curl -s -o /dev/null -w '%{http_code}' -m 5 --cacert /work/.certs/ca.crt \
+    --resolve "$KC_NAME:30443:$ip" "https://$KC_NAME:30443/realms/master" || true)
+  mgmt=$(curl -s -o /dev/null -w '%{http_code}' -m 5 --cacert /work/.certs/ca.crt \
+    --resolve "$KC_NAME:30090:$ip" "https://$KC_NAME:30090/health/ready" || true)
+  plain=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://$ip:30080/realms/master" || true)
+  if [[ "$tls" == 200 && "$mgmt" == 200 && "$plain" == 000 ]]; then
+    ok "$ip: HTTPS 30443 -> $tls, management HTTPS 30090 -> $mgmt (certificate checked), plain HTTP 30080 refused"
+  else bad "$ip: HTTPS 30443 -> $tls, management 30090 -> $mgmt, plain HTTP 30080 -> $plain (want 200/200/000)"; rc=1; fi
+done
+# HAProxy's own view: every backend UP, with its TLS health check passing
+# (check_status L7OK; a certificate it rejects shows L6RSP/L6TOUT instead).
+while IFS=, read -r name st chk; do
+  if [[ "$st" == UP && "$chk" == L7OK ]]; then ok "HAProxy -> $name: $st ($chk over TLS, certificate verified)"
+  else bad "HAProxy -> $name: $st ($chk)"; rc=1; fi
+done < <(curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak-sites" && $2!="BACKEND" && $2!="FRONTEND" {print $2","$18","$37}')
+
 log "Infinispan replication: write in site-a, read in site-b"
 key="verify-$(date +%s)"
 ispn_curl site-a "/rest/v2/caches/work/${key}" -o /dev/null \
@@ -77,7 +99,7 @@ if [[ "$got" == "written-in-site-a" ]]; then ok "site-b read '$got'"; else bad "
 ispn_curl site-a "/rest/v2/caches/work/${key}" -o /dev/null -X DELETE
 
 log "HAProxy backends"
-curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'
+curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak-sites" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'
 
 log "Logins through the load balancer (round robin, no stickiness)"
 /work/scripts/login-test.sh 10 || rc=1

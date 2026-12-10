@@ -20,13 +20,18 @@ args: ["start"]
 # Serve at / (the chart defaults to /auth for backwards compatibility).
 http:
   relativePath: "/"
+  # The management port (9000: /health) inherits the HTTPS settings
+  # (http-management-scheme=inherited), so the probes use HTTPS too.
+  internalScheme: HTTPS
 
-# TLS ends at the external load balancer, which sets X-Forwarded-*.
+# The load balancer sets X-Forwarded-* and connects to Keycloak over HTTPS
+# (it re-encrypts). Keycloak serves HTTPS only: http.enabled false leaves
+# KC_HTTP_ENABLED unset (default false), so port 8080 does not listen.
 proxy:
   enabled: true
   mode: xforwarded
   http:
-    enabled: true
+    enabled: false
 
 # No embedded-cache clustering setup from the chart. With the multi-site
 # feature, Keycloak 26.8 turns JGroups off: its embedded caches are local,
@@ -73,18 +78,32 @@ extraEnv: |
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-username } }
   - name: KC_CACHE_REMOTE_PASSWORD
     valueFrom: { secretKeyRef: { name: keycloak-secrets, key: ispn-password } }
+  # ---- HTTPS (8443, and the management port 9000)
+  - name: KC_HTTPS_CERTIFICATE_FILE
+    value: /opt/keycloak/conf/tls/tls.crt
+  - name: KC_HTTPS_CERTIFICATE_KEY_FILE
+    value: /opt/keycloak/conf/tls/tls.key
   - name: KC_CACHE_REMOTE_BACKUP_SITES
     value: {{ .Values.lab.backupSites | quote }}
 
-# The CA that signed this site's Infinispan endpoint certificate
-# (Secret infinispan-ca, created by scripts/lib.sh from .certs/ca.crt).
+# - infinispan-ca: the CA that signed this site's Infinispan endpoint
+#   certificate (created by scripts/lib.sh from .certs/ca.crt).
+# - keycloak-tls: Keycloak's HTTPS certificate and key (kubernetes.io/tls).
+#   In the lab, from .certs/keycloak-<site>.{crt,key}. On OpenShift, the
+#   service CA writes it (openshift/values/keycloak.yaml).
 extraVolumes: |
   - name: infinispan-ca
     secret:
       secretName: infinispan-ca
+  - name: keycloak-tls
+    secret:
+      secretName: keycloak-tls
 extraVolumeMounts: |
   - name: infinispan-ca
     mountPath: /opt/keycloak/conf/truststores/infinispan-ca
+    readOnly: true
+  - name: keycloak-tls
+    mountPath: /opt/keycloak/conf/tls
     readOnly: true
 
 # Free-form values that extraEnv reads (keycloakx tpl-renders extraEnv).
@@ -97,8 +116,11 @@ lab:
 service:
   type: NodePort
   httpPort: 8080
+  # HTTP is off in Keycloak: 30080 leads to a closed port (verify.sh checks
+  # that it refuses). The load balancer uses HTTPS on 30443.
   httpNodePort: 30080
-  httpsPort: 0          # no HTTPS port: TLS ends at the load balancer
+  httpsPort: 8443
+  httpsNodePort: 30443
 
 # keycloakx gives the management port (9000, /health/*) a random NodePort.
 # HAProxy health-checks a fixed port, so add a Service for it.

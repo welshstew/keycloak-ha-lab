@@ -27,7 +27,7 @@ clusters never need to reach each other.
 | GossipRouter ×2 (**external layout**) | compose (profile `external`), image `quay.io/infinispan/server`, class `org.jgroups.stack.GossipRouter` | Relays Infinispan cross-site (RELAY2 bridge) traffic between the sites. Two routers, so losing one does not cut the link. |
 | GossipRouter ×1 per site (**layout A**) | k3s, `charts/xsite-gossip-router` | The same relay, inside each cluster, with TLS and client certificates required. Exposed to the peer site through an SNI passthrough route on 443. |
 | `wan` (**layout A**) | compose (profile `in-cluster`), HAProxy in TCP mode | The only path between the sites: TCP 443 to the peer's ingress. Its network aliases play the DNS records of the route hosts. |
-| HAProxy 3.2 | compose | External load balancer. Round robin across the four k3s nodes' Keycloak NodePort (30080), with health checks on `/health/ready` via the management NodePort (30090). |
+| HAProxy 3.2 | compose | External load balancer. Round robin across the four k3s nodes' Keycloak HTTPS NodePort (30443), with health checks on `/health/ready` via the management NodePort (30090, HTTPS). Re-encrypts: it checks Keycloak's certificate. |
 | toolbox | compose, `alpine/k8s` | Has kubectl and helm, and can reach both API servers. It plays the operator's workstation. |
 | Infinispan 16.0.16 ×2 per site | k3s, official chart | Remote cache store for Keycloak, with cross-site backup to the other site. |
 | Keycloak 26.8.2 ×2 per site | k3s, keycloakx chart | Runs with `--features=multi-site` and `cache-remote-*` pointing at the site-local Infinispan. |
@@ -243,10 +243,10 @@ Per site (`manifests/layout-operator/`, rendered by `scripts/deploy-operator.sh`
   values, including `takeOffline`.
 - **`Keycloak`** (`k8s.keycloak.org/v2beta1`): 2 instances, `multi-site`,
   `cache-remote-*` in `additionalOptions`, `cache-remote-backup-sites`, the
-  DB and the bootstrap admin from Secrets, `http.httpEnabled` (TLS ends at the
-  LB), `proxy.headers: xforwarded`. Ingress and the operator's
-  NetworkPolicy are off. A NodePort Service `keycloak-lb` (30080/30090)
-  keeps the lab's HAProxy unchanged.
+  DB and the bootstrap admin from Secrets, HTTPS only (`http.httpEnabled: false`,
+  `http.tlsSecret: keycloak-tls`), `proxy.headers: xforwarded`. Ingress and
+  the operator's NetworkPolicy are off. A NodePort Service `keycloak-lb`
+  (30443/30090) gives the lab's HAProxy the same ports as the Helm layouts.
 
 Differences from layout A worth knowing:
 
@@ -275,11 +275,38 @@ All settings are in `values/keycloak-common.yaml`, plus a small file per site.
 | `cache.stack: custom`, no `KC_CACHE_STACK` | With `multi-site`, Keycloak 26.8 **turns JGroups off**: its embedded caches (realms, users, keys) are local to each pod, and everything that must be shared lives in the external Infinispan. Invalidations go through the replicated `work` cache. So there is no embedded cluster, no discovery to configure, and the shared database (the default `jdbc-ping` stack) cannot pull pods of the two sites into one cluster. `custom` just stops the chart from adding its own discovery settings. (An earlier version of this lab set the `kubernetes` stack with DNS_PING here. That was unnecessary.) |
 | `KC_HOSTNAME=http://localhost:18080` | The public URL is the load balancer, so URLs are the same whichever site answers. |
 | `proxy.mode: xforwarded` | HAProxy sets `X-Forwarded-For/Proto/Port`. |
-| `service.type: NodePort` (30080) + extra Service for management (30090) | The external LB reaches every node. The management NodePort exists so HAProxy can check `/health/ready`. keycloakx gives that port a random NodePort, so the values add a fixed one through `extraManifests`. |
+| `KC_HTTPS_CERTIFICATE_FILE/KEY_FILE` from Secret `keycloak-tls`, `proxy.http.enabled: false`, `http.internalScheme: HTTPS` | HTTPS only, on 8443. The management port (9000) inherits HTTPS (`http-management-scheme=inherited`, the default), so the probes use HTTPS. See "HTTPS between the load balancer and Keycloak". |
+| `service.type: NodePort` (HTTPS 30443; 30080 leads to the closed HTTP port) + extra Service for management (30090) | The external LB reaches every node. The management NodePort exists so HAProxy can check `/health/ready`. keycloakx gives that port a random NodePort, so the values add a fixed one through `extraManifests`. |
 
 Deployment order matters only on the very first start: site-a's Keycloak
 creates the database schema, then site-b starts. `scripts/deploy.sh` does
 this.
+
+## HTTPS between the load balancer and Keycloak (all layouts)
+
+The load balancer **re-encrypts**: it connects to Keycloak over TLS and
+checks Keycloak's certificate. Keycloak has no plain HTTP port.
+
+| Piece | Lab (all layouts) | OpenShift (`openshift/`) |
+|---|---|---|
+| Certificate | `.certs/keycloak-<site>.{crt,key}` (PEM), from the lab CA. Names: `keycloak.keycloak.svc` (what HAProxy checks), plus `keycloak-http…` (chart Service) and `keycloak-service…` (operator Service) | The **service CA** issues it for `keycloak-http.keycloak.svc` (annotation on the Service). OpenShift rotates it |
+| Secret | `keycloak-tls` (`kubernetes.io/tls`), made by `scripts/lib.sh` | `keycloak-tls`, written by the service CA |
+| Keycloak | Helm: `KC_HTTPS_CERTIFICATE_FILE/KEY_FILE`, HTTP off. Operator: `http.tlsSecret`, `httpEnabled: false` | the same Helm values |
+| Load balancer | HAProxy: `ssl verify required ca-file ca.crt verifyhost keycloak.keycloak.svc`, SNI `keycloak.keycloak.svc`, to NodePort 30443. Health checks to 30090 over TLS too | Routes with `termination: reencrypt`. The router trusts the service CA by itself |
+
+The PEM files: the Keycloak Operator's `tlsSecret` needs a PEM certificate
+and key, and `keytool` cannot write a private key. So
+`scripts/gen-xsite-certs.sh` exports it with a few lines of Java in the
+Infinispan image, and the host still needs no JDK or `openssl`.
+
+Why the LB checks a fixed name: HAProxy connects to node IPs (NodePorts), so
+no host name comes from the connection. `verifyhost` gives the name to check,
+and `sni` sends it.
+
+The client side of the lab's LB (`http://localhost:18080`) is still plain
+HTTP. Clients reaching it over HTTPS would need a certificate for the public
+host and `KC_HOSTNAME=https://…`. On OpenShift, the Route serves the public
+host over TLS.
 
 ## Load balancing
 
@@ -342,7 +369,8 @@ How Keycloak checks the server (Keycloak 26.8.2 and its Hot Rod client
 - **TLS everywhere**: Hot Rod between Keycloak and Infinispan is TLS in all
   layouts. Layout A and the operator layout also encrypt the cross-site path
   (and layout A the local Infinispan cluster), with client certificates on
-  the routers. Still off: HTTPS at the LB and to Keycloak, and the external
+  the routers. The load balancer reaches Keycloak over HTTPS (re-encrypt).
+  Still off: HTTPS between clients and the lab's HAProxy, and the external
   layout's cross-site path.
 - **Certificates**: layout A uses a private CA made with keytool, and the
   keystore password `changeit` is in the values. In production, use

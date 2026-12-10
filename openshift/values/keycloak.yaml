@@ -12,16 +12,24 @@ securityContext:
   runAsNonRoot: true
 
 # The Routes replace the lab's NodePorts.
+# HTTPS to Keycloak: the service CA issues the certificate for this Service
+# (keycloak-http.keycloak.svc) into the Secret keycloak-tls, which
+# values/keycloak-common.yaml mounts (KC_HTTPS_CERTIFICATE_FILE/KEY_FILE).
+# OpenShift rotates it. The Routes re-encrypt, and the router trusts the
+# service CA by itself (no destinationCACertificate needed).
 service:
   type: ClusterIP
   httpNodePort: null
+  httpsNodePort: null
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: keycloak-tls
 
 # Not the chart's own Route (route.enabled): it cannot carry a certificate,
 # and the global host name is not covered by the ingress controller's
 # default *.apps certificate. extraManifests replaces the lab's NodePort
 # management Service with two Routes:
-#   keycloak         the global host (openshift.route.host), edge TLS
-#   keycloak-health  /health on the management port (9000), on this
+#   keycloak         the global host (openshift.route.host), re-encrypt TLS
+#   keycloak-health  /health on the management port (9000, HTTPS), on this
 #                    cluster's own *.apps host, for the global LB's checks
 route:
   enabled: false
@@ -39,9 +47,9 @@ extraManifests:
         kind: Service
         name: {{ include "keycloak.fullname" . }}-http
       port:
-        targetPort: http
+        targetPort: https
       tls:
-        termination: edge
+        termination: reencrypt
         insecureEdgeTerminationPolicy: Redirect
         {{- with .Values.openshift.route.tls }}
         {{- if .certificate }}
@@ -73,7 +81,7 @@ extraManifests:
       port:
         targetPort: http-internal
       tls:
-        termination: edge
+        termination: reencrypt
         insecureEdgeTerminationPolicy: Redirect
 
 openshift:

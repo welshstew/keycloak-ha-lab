@@ -24,6 +24,7 @@ clusters in podman, as a local demo. There are four ways to run it:
 | TLS on the cross-site path | off | on, client certificates required | on, client certificates required | on, client certificates required |
 | TLS between Keycloak and Infinispan (Hot Rod) | on | on | on | on (lab CA, or the OpenShift service CA) |
 | Load balancer | HAProxy container → NodePorts | HAProxy container → NodePorts | HAProxy container → NodePorts | global LB (DNS or L7) → a Route per cluster |
+| TLS between the load balancer and Keycloak | on: HAProxy re-encrypts and checks the certificate | on | on | on: re-encrypt Routes, service-CA certificate |
 | Tested ([details](docs/FINDINGS.md#test-results)) | full: isolation, logins, failover (29 s) | full: isolation, logins, failover (33 s) | full: isolation, logins, failover (31 s) | rendered; Infinispan overlay tested in the lab. Not yet run on OpenShift |
 
 Layout A exists because it is the OpenShift design: it needs no third
@@ -156,7 +157,7 @@ and a global load balancer instead of the HAProxy container. The how-to is in
                            ┌───────────┴───────────┐  global load balancer (DNS or L7)
                            │                       │  health: /health/ready per site
   ┌─ OpenShift A (site-a) ─▼──────────┐   ┌────────▼─ OpenShift B (site-b) ───┐
-  │ Route keycloak (edge TLS)         │   │         Route keycloak (edge TLS) │
+  │ Route keycloak (reencrypt)        │   │        Route keycloak (reencrypt) │
   │  Keycloak ×2                      │   │                      Keycloak ×2  │
   │       │ Hot Rod                   │   │                   Hot Rod │       │
   │  Infinispan ×2 ─── TLS ───┐       │   │       ┌─── TLS ─── Infinispan ×2  │
@@ -289,7 +290,8 @@ docs/                         findings and results, architecture, runbook, OpenS
 
 > **The lab is not production.** Hot Rod between Keycloak and Infinispan is
 > TLS in every layout. The cross-site path is TLS in layout A and the
-> operator layout, but off in the external layout. HTTP to Keycloak is
-> plain. The credentials are
+> operator layout, but off in the external layout. The load balancer reaches
+> Keycloak over HTTPS, but clients reach the lab's load balancer over plain
+> HTTP. The credentials are
 > defaults, and PostgreSQL is a single container. See "Production gaps" in
 > docs/ARCHITECTURE.md, and "Before production" in openshift/README.md.

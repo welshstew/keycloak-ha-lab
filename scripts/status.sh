@@ -8,4 +8,4 @@ for s in "${SITES[@]}"; do
   echo "  x-site: $(ispn_rest "$s" /rest/v2/caches/work/x-site/backups 2>/dev/null || echo unavailable)"
 done
 log "HAProxy backends"
-curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'
+curl -s "http://10.10.1.5:8404/;csv" | awk -F, '$1=="keycloak-sites" && $2!="BACKEND" && $2!="FRONTEND" {printf "  %-14s %s\n", $2, $18}'

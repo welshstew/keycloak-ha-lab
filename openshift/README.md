@@ -37,7 +37,7 @@ Operator alternative), see [docs/OPENSHIFT.md](../docs/OPENSHIFT.md) and
                  ┌─────────┴─────────┐   global load balancer (DNS or L7),
                  ▼                   ▼   health check: /health/ready per site
  ┌─ OpenShift A (site-a) ───────┐   ┌─ OpenShift B (site-b) ───────┐
- │ Route keycloak (edge)        │   │ Route keycloak (edge)        │
+ │ Route keycloak (reencrypt)   │   │ Route keycloak (reencrypt)   │
  │ Route keycloak-health        │   │ Route keycloak-health        │
  │   Keycloak ×2  ──Hot Rod──┐  │   │  ┌──Hot Rod──  Keycloak ×2   │
  │                Infinispan ×2 │   │ Infinispan ×2                │
@@ -255,7 +255,8 @@ because the authentication session is replicated.
 
 ## 6. Global load balancer
 
-Both clusters serve `keycloak.example.com` (the `keycloak` Route, edge TLS).
+Both clusters serve `keycloak.example.com` (the `keycloak` Route: TLS for
+the public host, re-encrypted to Keycloak with a service-CA certificate).
 Choose one:
 
 - **DNS-based (GSLB, Route 53, F5 GTM, …)**: `keycloak.example.com` resolves
@@ -328,9 +329,12 @@ The values are the lab's, with the OpenShift changes on top. Review these:
   `infinispan.keycloak.svc.cluster.local`. Alternative with no certificate
   to manage: the **service CA** (docs/OPENSHIFT.md, "Hot Rod TLS with the
   service CA").
-- **Route TLS to Keycloak**: `edge` termination, so the last hop inside the
-  cluster is HTTP. For `reencrypt`, give Keycloak a service-CA certificate
-  (`service.beta.openshift.io/serving-cert-secret-name`) and its HTTPS port.
+- **Route TLS to Keycloak** is `reencrypt`. The service CA issues Keycloak's
+  certificate into `keycloak-tls` (an annotation on the `keycloak-http`
+  Service), Keycloak serves HTTPS only (8443, management 9000), and the
+  router trusts the service CA without a `destinationCACertificate`. With
+  your own PKI instead: remove the annotation, create `keycloak-tls`
+  (`kubernetes.io/tls`), and set `destinationCACertificate` on both Routes.
 - **`takeOffline`**: see section 7.
 - **Secrets**: `deploy.sh` creates them from `openshift.env`. In production,
   use your secret manager (External Secrets, Vault, sealed secrets) and keep
