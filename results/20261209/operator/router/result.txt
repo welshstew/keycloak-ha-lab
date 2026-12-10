@@ -1,0 +1,6 @@
+--- results/20261209/operator/router
+  before: 180 ok / 0 failed (100.0%), login p50 129 ms p95 642 ms
+  fault : 541 ok / 0 failed (100.0%), login p50 117 ms p95 934 ms
+  after : 359 ok / 0 failed (100.0%), login p50 102 ms p95 435 ms
+  longest stretch without a successful login: 2.0s (from +213.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 97%, dropped None, login ms {'p(95)': 771, 'p(99)': 1411, 'max': 2011, 'avg': 202, 'min': 38, 'med': 114, 'p(90)': 434}

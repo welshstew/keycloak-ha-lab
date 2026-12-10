@@ -1,0 +1,3 @@
+--- results/20261209/external/capacity-12
+  before: 1440 ok / 0 failed (100.0%), login p50 130 ms p95 2141 ms
+  total: 1440 ok / 0 failed, cross-site 82%, dropped 1, login ms {'p(95)': 2137, 'p(99)': 3352, 'max': 4429, 'avg': 403, 'min': 31, 'med': 130, 'p(90)': 840}

@@ -260,6 +260,33 @@ with `failurePolicy: FAIL` fails, and so does the login.
     (and the same name as SNI) gives it a name to check, and the certificate
     carries it.
 
+### Load and failure tests
+
+Details, numbers and the runs: [LOAD-AND-FAILURE-TESTS.md](LOAD-AND-FAILURE-TESTS.md).
+
+36. **Infinispan takes a site offline by itself, but never brings it back.**
+    With `takeOffline: afterFailures 3, minWait 10000`, any x-site
+    interruption longer than about 10 s left a backup offline (fully or for
+    some caches: status `mixed`) until a bring-online + push-state. It
+    happened after a link cut, a site loss, an Infinispan pod crash
+    (operator layout, twice) and overload.
+37. **A split + per-request round-robin = no logins.** A login uses both
+    sites; with `authenticationSessions` not replicated, the second site
+    does not know the session and shows the form again (HTTP 200, not 302).
+    Link cut: >99% failed in every layout, also for 120 s after the link was
+    back. Fencing site-a in HAProxy 15 s after the cut: failures only in
+    those 15–23 s.
+38. **A returning site must not serve before bring-online + push-state.**
+    Back by itself, site-a re-entered HAProxy when `/health/ready` passed
+    (about 80 s), and about half of all logins failed. Held out until the
+    state push: no failures. Planned maintenance (drain, take offline,
+    stop): zero failures in all layouts.
+39. **The operator layout collapses at 10+ logins/s on this laptop**
+    (8/s once), the Helm layouts do not at 12/s. Overload → x-site timeouts
+    → backups offline → split; and the Keycloak Operator's 1 s liveness
+    timeout (not settable in the CR) restarts busy pods. Raising the
+    `failureThreshold` did not help.
+
 ## Corrections to earlier versions of this lab
 
 - **Keycloak discovery:** earlier versions set the `kubernetes` cache stack
@@ -305,6 +332,8 @@ with `failurePolicy: FAIL` fails, and so does the login.
   balancer have not run on OpenShift.
 - **The Data Grid and RHBK Operators** (the Red Hat builds), and newer
   upstream operator versions (`Cache` `v2beta1`).
+- **An automated fence** (alert on x-site status → take a site out of the
+  load balancer). The load tests fenced by hand.
 - **HTTPS between clients and the lab's HAProxy**: still plain HTTP
   (`http://localhost:18080`). The hop from HAProxy to Keycloak is HTTPS and
   tested.

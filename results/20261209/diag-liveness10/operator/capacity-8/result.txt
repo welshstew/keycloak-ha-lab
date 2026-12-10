@@ -1,0 +1,4 @@
+--- results/20261209/diag-liveness10/operator/capacity-8
+  before: 257 ok / 587 failed (30.4%), login p50 13683 ms p95 20931 ms, failures from +12.0s to +132.0s
+  failures by step: {'3_token': 57, '2_credentials': 382, '5_logout': 22, '4_refresh': 25, '1_form': 101}
+  total: 257 ok / 587 failed, cross-site 58%, dropped 117, login ms {'avg': 13514, 'min': 2863, 'med': 13678, 'p(90)': 19130, 'p(95)': 20894, 'p(99)': 23110, 'max': 24197}

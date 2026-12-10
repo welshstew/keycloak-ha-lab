@@ -1,0 +1,80 @@
+{
+  "dir": "results/20261209/operator/link-fenced",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      72,
+      "stopped wan (no 443 between the sites)"
+    ],
+    [
+      88,
+      "HAProxy: site-a fenced (maint) 15 s after the cut"
+    ],
+    [
+      269,
+      "started wan"
+    ],
+    [
+      361,
+      "bring-online + push-state done: healthy after 92s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a"
+    ],
+    [
+      363,
+      "HAProxy: site-a back in rotation"
+    ],
+    [
+      363,
+      "k6 done"
+    ],
+    [
+      388,
+      "heal: healthy after 23s"
+    ]
+  ],
+  "before": {
+    "ok": 209,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 196,
+    "login_ms_p95": 3520,
+    "login_ms_p99": 4017
+  },
+  "fault": {
+    "ok": 822,
+    "failed": 41,
+    "success_rate": 0.9525,
+    "login_ms_p50": 73,
+    "login_ms_p95": 521,
+    "login_ms_p99": 1081,
+    "first_failure_s": 2.0,
+    "last_failure_s": 16.0
+  },
+  "longest_gap_without_success_s": 17.0,
+  "longest_gap_starts_at_s_after_fault": 0,
+  "failures_by_step": {
+    "3_token": 3,
+    "1_form": 12,
+    "2_credentials": 26
+  },
+  "summary": {
+    "iterations": 1072,
+    "login_ok": 1031,
+    "login_failed": 41,
+    "login_ok_rate": 0.9617537313432836,
+    "cross_site_rate": 0.1842870999030068,
+    "dropped_iterations": 9,
+    "rate": 3,
+    "login_ms": {
+      "avg": 289,
+      "min": 30,
+      "med": 90,
+      "p(90)": 631,
+      "p(95)": 1220,
+      "p(99)": 3603,
+      "max": 10311
+    }
+  }
+}

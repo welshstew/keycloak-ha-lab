@@ -1,0 +1,7 @@
+--- results/20261209/operator/site
+  before: 181 ok / 0 failed (100.0%), login p50 94 ms p95 327 ms
+  fault : 515 ok / 26 failed (95.2%), login p50 43 ms p95 88 ms, failures from +8.0s to +13.0s
+  after : 350 ok / 0 failed (100.0%), login p50 115 ms p95 609 ms
+  longest stretch without a successful login: 7.0s (from +5.0s after the fault)
+  failures by step: {'2_credentials': 16, '1_form': 9, '4_refresh': 1}
+  total: 1046 ok / 26 failed, cross-site 17%, dropped 9, login ms {'max': 8546, 'avg': 140, 'min': 26, 'med': 60, 'p(90)': 249, 'p(95)': 359, 'p(99)': 1121}

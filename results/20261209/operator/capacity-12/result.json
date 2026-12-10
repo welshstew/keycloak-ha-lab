@@ -1,0 +1,44 @@
+{
+  "dir": "results/20261209/operator/capacity-12",
+  "events": [
+    [
+      0,
+      "k6 start rate=12"
+    ]
+  ],
+  "before": {
+    "ok": 234,
+    "failed": 1092,
+    "success_rate": 0.1765,
+    "login_ms_p50": 11483,
+    "login_ms_p95": 17932,
+    "login_ms_p99": 20648,
+    "first_failure_s": 11.0,
+    "last_failure_s": 133.0
+  },
+  "failures_by_step": {
+    "3_token": 117,
+    "2_credentials": 506,
+    "1_form": 444,
+    "5_logout": 13,
+    "4_refresh": 12
+  },
+  "summary": {
+    "iterations": 1326,
+    "login_ok": 234,
+    "login_failed": 1092,
+    "login_ok_rate": 0.17647058823529413,
+    "cross_site_rate": 0.20463320463320464,
+    "dropped_iterations": 115,
+    "rate": 12,
+    "login_ms": {
+      "min": 726,
+      "med": 11483,
+      "p(90)": 16497,
+      "p(95)": 17928,
+      "p(99)": 20604,
+      "max": 20964,
+      "avg": 11259
+    }
+  }
+}

@@ -252,6 +252,11 @@ openshift/deploy.sh status     # cross-site status per cache, pods, routes
 - [docs/FINDINGS.md](docs/FINDINGS.md): **what the lab has shown**. Test
   results per layout, the findings (each with how it was checked and where it
   is applied), corrections, research results, and what is not tested yet
+- [docs/LOAD-AND-FAILURE-TESTS.md](docs/LOAD-AND-FAILURE-TESTS.md): **load
+  and fault-injection results** per layout (capacity, partial failures, site
+  loss, split between the sites, planned maintenance), and what they mean
+  for a production design. Run them with `loadtest/run.sh` or
+  `loadtest/suite.sh` (k6 in a container; see the scripts' headers)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, and why each
   decision was made (isolation, GossipRouters, the operator layout, cache
   configuration, chart choices)

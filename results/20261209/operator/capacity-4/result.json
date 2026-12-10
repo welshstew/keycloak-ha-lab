@@ -1,0 +1,36 @@
+{
+  "dir": "results/20261209/operator/capacity-4",
+  "events": [
+    [
+      0,
+      "k6 start rate=4"
+    ]
+  ],
+  "before": {
+    "ok": 480,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 128,
+    "login_ms_p95": 909,
+    "login_ms_p99": 1640
+  },
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 480,
+    "login_ok": 480,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.93125,
+    "dropped_iterations": null,
+    "rate": 4,
+    "login_ms": {
+      "med": 128,
+      "p(90)": 558,
+      "p(95)": 891,
+      "p(99)": 1623,
+      "max": 2098,
+      "avg": 245,
+      "min": 49
+    }
+  }
+}

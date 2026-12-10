@@ -1,0 +1,40 @@
+{
+  "dir": "results/20261209/in-cluster/capacity-12",
+  "events": [
+    [
+      0,
+      "k6 start rate=12"
+    ]
+  ],
+  "before": {
+    "ok": 1388,
+    "failed": 1,
+    "success_rate": 0.9993,
+    "login_ms_p50": 371,
+    "login_ms_p95": 7558,
+    "login_ms_p99": 9504,
+    "first_failure_s": 47.0,
+    "last_failure_s": 47.0
+  },
+  "failures_by_step": {
+    "3_token": 1
+  },
+  "summary": {
+    "iterations": 1389,
+    "login_ok": 1388,
+    "login_failed": 1,
+    "login_ok_rate": 0.9992800575953924,
+    "cross_site_rate": 0.8047550432276657,
+    "dropped_iterations": 51,
+    "rate": 12,
+    "login_ms": {
+      "p(99)": 9420,
+      "max": 13414,
+      "avg": 1835,
+      "min": 38,
+      "med": 370,
+      "p(90)": 6156,
+      "p(95)": 7556
+    }
+  }
+}

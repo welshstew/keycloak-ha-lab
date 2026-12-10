@@ -1,0 +1,6 @@
+--- results/20261209/in-cluster/node
+  before: 181 ok / 0 failed (100.0%), login p50 100 ms p95 439 ms
+  fault : 541 ok / 0 failed (100.0%), login p50 100 ms p95 330 ms
+  after : 356 ok / 0 failed (100.0%), login p50 122 ms p95 1665 ms
+  longest stretch without a successful login: 2.0s (from +210.0s after the fault)
+  total: 1078 ok / 0 failed, cross-site 92%, dropped 2, login ms {'p(99)': 3297, 'max': 6306, 'avg': 274, 'min': 35, 'med': 104, 'p(90)': 440, 'p(95)': 1131}

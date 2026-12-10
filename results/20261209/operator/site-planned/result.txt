@@ -1,0 +1,5 @@
+--- results/20261209/operator/site-planned
+  before: 181 ok / 0 failed (100.0%), login p50 145 ms p95 824 ms
+  fault : 900 ok / 0 failed (100.0%), login p50 59 ms p95 307 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 16%, dropped None, login ms {'med': 70, 'p(90)': 276, 'p(95)': 467, 'p(99)': 1007, 'max': 2599, 'avg': 136, 'min': 28}

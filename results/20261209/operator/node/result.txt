@@ -1,0 +1,7 @@
+--- results/20261209/operator/node
+  before: 181 ok / 0 failed (100.0%), login p50 102 ms p95 825 ms
+  fault : 536 ok / 1 failed (99.8%), login p50 102 ms p95 970 ms, failures from +10.0s to +10.0s
+  after : 359 ok / 0 failed (100.0%), login p50 250 ms p95 1787 ms
+  longest stretch without a successful login: 2.0s (from +251.0s after the fault)
+  failures by step: {'1_form': 1}
+  total: 1076 ok / 1 failed, cross-site 91%, dropped 4, login ms {'avg': 345, 'min': 43, 'med': 119, 'p(90)': 810, 'p(95)': 1371, 'p(99)': 3582, 'max': 7644}

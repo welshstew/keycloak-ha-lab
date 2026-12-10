@@ -1,0 +1,5 @@
+1796863973 k6 start rate=3
+1796864035 scaled site-a xsite-router to 0
+1796864216 scaled site-a xsite-router to 1
+1796864335 k6 done
+1796864360 heal: healthy after 23s

@@ -1,0 +1,7 @@
+--- results/20261209/external/node
+  before: 181 ok / 0 failed (100.0%), login p50 95 ms p95 497 ms
+  fault : 535 ok / 1 failed (99.8%), login p50 84 ms p95 240 ms, failures from +11.0s to +11.0s
+  after : 360 ok / 0 failed (100.0%), login p50 101 ms p95 434 ms
+  longest stretch without a successful login: 3.0s (from +0.0s after the fault)
+  failures by step: {'1_form': 1}
+  total: 1076 ok / 1 failed, cross-site 98%, dropped 4, login ms {'max': 6151, 'avg': 199, 'min': 29, 'med': 89, 'p(90)': 219, 'p(95)': 425, 'p(99)': 3106}

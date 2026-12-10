@@ -1,0 +1,7 @@
+--- results/20261209/in-cluster/site
+  before: 182 ok / 0 failed (100.0%), login p50 107 ms p95 581 ms
+  fault : 508 ok / 31 failed (94.2%), login p50 45 ms p95 125 ms, failures from +2.0s to +16.0s
+  after : 305 ok / 45 failed (87.1%), login p50 118 ms p95 545 ms, failures from +88.0s to +115.0s
+  longest stretch without a successful login: 7.0s (from +5.0s after the fault)
+  failures by step: {'3_token': 43, '1_form': 10, '4_refresh': 1, '2_credentials': 22}
+  total: 995 ok / 76 failed, cross-site 21%, dropped 10, login ms {'p(95)': 400, 'p(99)': 891, 'max': 3790, 'avg': 127, 'min': 26, 'med': 64, 'p(90)': 246}

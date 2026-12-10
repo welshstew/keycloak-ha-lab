@@ -1,0 +1,6 @@
+--- results/20261209/external/ispn-pod
+  before: 179 ok / 0 failed (100.0%), login p50 91 ms p95 251 ms
+  fault : 540 ok / 0 failed (100.0%), login p50 98 ms p95 315 ms
+  after : 361 ok / 0 failed (100.0%), login p50 97 ms p95 346 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1080 ok / 0 failed, cross-site 98%, dropped None, login ms {'min': 35, 'med': 96, 'p(90)': 216, 'p(95)': 297, 'p(99)': 684, 'max': 1269, 'avg': 128}

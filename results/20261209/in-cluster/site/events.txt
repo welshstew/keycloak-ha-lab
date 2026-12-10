@@ -1,0 +1,5 @@
+1796864859 k6 start rate=3
+1796864923 stopped site-a (both k3s nodes)
+1796865104 started site-a
+1796865220 k6 done
+1796865278 heal: healthy after 55s; actions: bring-online + push-state: site-b: backups to site-a 

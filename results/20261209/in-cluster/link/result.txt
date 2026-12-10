@@ -1,0 +1,7 @@
+--- results/20261209/in-cluster/link
+  before: 211 ok / 0 failed (100.0%), login p50 102 ms p95 318 ms
+  fault : 0 ok / 532 failed (0.0%), login p50 None ms p95 None ms, failures from +8.0s to +179.0s
+  after : 0 ok / 329 failed (0.0%), login p50 None ms p95 None ms, failures from +0.0s to +109.0s
+  longest stretch without a successful login: 289.0s (from +0s after the fault)
+  failures by step: {'1_form': 11, '2_credentials': 850}
+  total: 211 ok / 861 failed, cross-site 99%, dropped 9, login ms {'max': 1150, 'avg': 129, 'min': 39, 'med': 102, 'p(90)': 229, 'p(95)': 308, 'p(99)': 576}

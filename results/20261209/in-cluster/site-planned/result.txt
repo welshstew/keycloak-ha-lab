@@ -1,0 +1,5 @@
+--- results/20261209/in-cluster/site-planned
+  before: 182 ok / 0 failed (100.0%), login p50 124 ms p95 646 ms
+  fault : 899 ok / 0 failed (100.0%), login p50 48 ms p95 232 ms
+  longest stretch without a successful login: 1.0s (from +297.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 16%, dropped None, login ms {'p(90)': 196, 'p(95)': 288, 'p(99)': 659, 'max': 2099, 'avg': 101, 'min': 25, 'med': 55}

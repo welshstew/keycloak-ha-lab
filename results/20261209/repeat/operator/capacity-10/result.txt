@@ -1,0 +1,4 @@
+--- results/20261209/repeat/operator/capacity-10
+  before: 314 ok / 762 failed (29.2%), login p50 11415 ms p95 18439 ms, failures from +9.0s to +131.0s
+  failures by step: {'3_token': 160, '2_credentials': 209, '1_form': 390, '5_logout': 2, '4_refresh': 1}
+  total: 314 ok / 762 failed, cross-site 79%, dropped 125, login ms {'p(95)': 18389, 'p(99)': 21152, 'max': 23146, 'avg': 11433, 'min': 725, 'med': 11415, 'p(90)': 17175}

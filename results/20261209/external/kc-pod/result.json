@@ -1,0 +1,70 @@
+{
+  "dir": "results/20261209/external/kc-pod",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      62,
+      "killed site-a keycloak-0"
+    ],
+    [
+      242,
+      "nothing to restore (StatefulSet recreates the pod)"
+    ],
+    [
+      362,
+      "k6 done"
+    ],
+    [
+      386,
+      "heal: healthy after 23s"
+    ]
+  ],
+  "before": {
+    "ok": 182,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 78,
+    "login_ms_p95": 202,
+    "login_ms_p99": 329
+  },
+  "fault": {
+    "ok": 540,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 79,
+    "login_ms_p95": 271,
+    "login_ms_p99": 438
+  },
+  "after": {
+    "ok": 359,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 80,
+    "login_ms_p95": 228,
+    "login_ms_p99": 347
+  },
+  "longest_gap_without_success_s": 2.0,
+  "longest_gap_starts_at_s_after_fault": 42.0,
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 1081,
+    "login_ok": 1081,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.996299722479186,
+    "dropped_iterations": null,
+    "rate": 3,
+    "login_ms": {
+      "p(90)": 163,
+      "p(95)": 241,
+      "p(99)": 376,
+      "max": 2053,
+      "avg": 99,
+      "min": 33,
+      "med": 80
+    }
+  }
+}

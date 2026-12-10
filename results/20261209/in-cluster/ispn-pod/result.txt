@@ -1,0 +1,7 @@
+--- results/20261209/in-cluster/ispn-pod
+  before: 180 ok / 0 failed (100.0%), login p50 95 ms p95 585 ms
+  fault : 540 ok / 1 failed (99.8%), login p50 104 ms p95 452 ms, failures from +1.0s to +1.0s
+  after : 360 ok / 0 failed (100.0%), login p50 96 ms p95 322 ms
+  longest stretch without a successful login: 1.0s (from +298.0s after the fault)
+  failures by step: {'3_token': 1}
+  total: 1080 ok / 1 failed, cross-site 98%, dropped None, login ms {'p(95)': 434, 'p(99)': 891, 'max': 1965, 'avg': 149, 'min': 40, 'med': 99, 'p(90)': 288}

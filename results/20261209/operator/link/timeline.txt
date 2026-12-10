@@ -1,0 +1,38 @@
+t(s from start)  ok  failed   (10 s buckets; F = fault, R = restore)
+     0     23      0  #######################
+    10     31      0  ###############################
+    20     30      0  ##############################
+    30     29      0  #############################
+    40     31      0  ###############################
+    50     29      0  #############################
+    60     31      0  ###############################
+    70      7      0  ####### F
+    80      1     43  #xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    90      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   100      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   110      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   120      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   130      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   140      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   150      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   160      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   170      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   180      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   190      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   200      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   210      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   220      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   230      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   240      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   250      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx R
+   260      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   270      0     29  xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   280      0     31  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   290      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   300      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   310      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   320      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   330      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   340      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   350      0     30  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   360      0      7  xxxxxxx

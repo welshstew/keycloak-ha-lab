@@ -1,0 +1,7 @@
+--- results/20261209/in-cluster/link-fenced
+  before: 206 ok / 0 failed (100.0%), login p50 195 ms p95 3497 ms
+  fault : 792 ok / 59 failed (93.1%), login p50 66 ms p95 417 ms, failures from +8.0s to +22.0s
+  after : 13 ok / 0 failed (100.0%), login p50 118 ms p95 423 ms
+  longest stretch without a successful login: 23.0s (from +0.0s after the fault)
+  failures by step: {'1_form': 11, '2_credentials': 48}
+  total: 1011 ok / 59 failed, cross-site 19%, dropped 11, login ms {'med': 80, 'p(90)': 462, 'p(95)': 865, 'p(99)': 3480, 'max': 7699, 'avg': 245, 'min': 32}

@@ -1,0 +1,36 @@
+{
+  "dir": "results/20261209/operator/capacity-8",
+  "events": [
+    [
+      0,
+      "k6 start rate=8"
+    ]
+  ],
+  "before": {
+    "ok": 961,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 162,
+    "login_ms_p95": 1448,
+    "login_ms_p99": 2447
+  },
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 961,
+    "login_ok": 961,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.850156087408949,
+    "dropped_iterations": null,
+    "rate": 8,
+    "login_ms": {
+      "min": 38,
+      "med": 162,
+      "p(90)": 1041,
+      "p(95)": 1448,
+      "p(99)": 2433,
+      "max": 2880,
+      "avg": 393
+    }
+  }
+}

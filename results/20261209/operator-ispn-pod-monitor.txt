@@ -1,0 +1,848 @@
+== 1796871384
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.05% 1.233GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.01% 1.222GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.36% 2.237GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 49.70% 2.011GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+== 1796871390
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.06% 1.234GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.10% 1.23GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.37% 2.245GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 49.67% 2.016GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+== 1796871396
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.06% 1.234GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.81% 1.228GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.37% 2.246GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 49.20% 2.019GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+== 1796871403
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.06% 1.232GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.49% 1.229GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.36% 2.246GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.78% 2.018GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+== 1796871408
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.06% 1.233GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.16% 1.23GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.36% 2.247GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.30% 2.02GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+== 1796871414
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.06% 1.237GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.28% 1.255GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.36% 2.25GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.97% 2.022GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.02MB / 11.63GB
+== 1796871420
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.07% 1.261GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.70% 1.275GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.37% 2.259GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.05% 2.032GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.75MB / 11.63GB
+kc-ha-lab-loadgen 2.84% 16.11MB / 11.63GB
+== 1796871432
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.08% 1.278GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.28% 1.295GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.39% 2.266GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.26% 2.045GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.93MB / 11.63GB
+kc-ha-lab-loadgen 2.58% 22.23MB / 11.63GB
+== 1796871442
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.10% 1.289GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.84% 1.314GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.40% 2.274GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.34% 2.044GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.93MB / 11.63GB
+kc-ha-lab-loadgen 2.56% 24.63MB / 11.63GB
+== 1796871449
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.10% 1.295GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.92% 1.318GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.40% 2.277GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.31% 2.048GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.7MB / 11.63GB
+kc-ha-lab-loadgen 2.43% 25.5MB / 11.63GB
+== 1796871456
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.11% 1.296GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.18% 1.316GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.279GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.41% 2.049GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.4MB / 11.63GB
+kc-ha-lab-loadgen 2.38% 26.32MB / 11.63GB
+== 1796871462
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.11% 1.295GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.15% 1.318GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.278GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 48.07% 2.047GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.36MB / 11.63GB
+kc-ha-lab-loadgen 2.24% 26.5MB / 11.63GB
+== 1796871468
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.11% 1.297GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.08% 1.322GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.281GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.84% 2.049GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.36MB / 11.63GB
+kc-ha-lab-loadgen 2.20% 27.61MB / 11.63GB
+== 1796871474
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.11% 1.299GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.92% 1.324GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.285GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.59% 2.053GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.22MB / 11.63GB
+kc-ha-lab-loadgen 2.11% 27.91MB / 11.63GB
+== 1796871480
+
+[0msite-a xsite: 
+site-a pods: infinispan-0 0/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.12% 1.301GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.32% 1.092GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.42% 2.291GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.66% 2.058GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.39MB / 11.63GB
+kc-ha-lab-loadgen 2.02% 27.92MB / 11.63GB
+== 1796871487
+
+[0msite-a xsite: 
+site-a pods: infinispan-0 0/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.13% 1.304GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.15% 1.113GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.304GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.50% 2.058GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.6MB / 11.63GB
+kc-ha-lab-loadgen 2.12% 29.23MB / 11.63GB
+== 1796871494
+
+[0msite-a xsite: 
+site-a pods: infinispan-0 0/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.13% 1.303GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.86% 1.172GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.307GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.33% 2.058GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.57MB / 11.63GB
+kc-ha-lab-loadgen 2.17% 30.31MB / 11.63GB
+== 1796871501
+
+[0msite-a xsite: Serviceunavailabletohandlerequest
+site-a pods: infinispan-0 0/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.14% 1.308GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.76% 1.259GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.311GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.16% 2.061GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.52MB / 11.63GB
+kc-ha-lab-loadgen 2.16% 30.95MB / 11.63GB
+== 1796871509
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.14% 1.311GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 40.16% 1.313GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.16% 2.06GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.36MB / 11.63GB
+kc-ha-lab-loadgen 2.13% 31.47MB / 11.63GB
+== 1796871517
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.15% 1.313GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 40.38% 1.323GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.318GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 47.00% 2.063GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.18MB / 11.63GB
+kc-ha-lab-loadgen 2.13% 32.02MB / 11.63GB
+== 1796871523
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.15% 1.314GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 40.23% 1.325GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.313GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 46.73% 2.062GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.21MB / 11.63GB
+kc-ha-lab-loadgen 2.08% 32.22MB / 11.63GB
+== 1796871529
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.15% 1.318GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 40.01% 1.318GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.316GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 46.46% 2.064GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.14MB / 11.63GB
+kc-ha-lab-loadgen 2.05% 33.14MB / 11.63GB
+== 1796871535
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.15% 1.321GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.85% 1.316GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 46.21% 2.065GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.11MB / 11.63GB
+kc-ha-lab-loadgen 2.01% 33.32MB / 11.63GB
+== 1796871541
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.16% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.69% 1.316GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 45.97% 2.067GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.07MB / 11.63GB
+kc-ha-lab-loadgen 2.00% 34.48MB / 11.63GB
+== 1796871547
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.16% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.51% 1.314GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.328GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 46.08% 2.072GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.07MB / 11.63GB
+kc-ha-lab-loadgen 1.97% 34.56MB / 11.63GB
+== 1796871554
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.16% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.40% 1.317GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.327GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 45.87% 2.075GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.98% 35.51MB / 11.63GB
+== 1796871560
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.17% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.24% 1.319GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 45.61% 2.074GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.95% 35.66MB / 11.63GB
+== 1796871567
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.17% 1.338GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 39.07% 1.324GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.45% 2.328GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 45.41% 2.076GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+kc-ha-lab-loadgen 1.94% 36.82MB / 11.63GB
+== 1796871573
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.17% 1.339GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.90% 1.327GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.33GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 45.20% 2.076GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.05MB / 11.63GB
+kc-ha-lab-loadgen 1.91% 36.85MB / 11.63GB
+== 1796871578
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.17% 1.336GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.69% 1.324GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 44.94% 2.077GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.91% 38.34MB / 11.63GB
+== 1796871585
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.336GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.50% 1.326GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 44.71% 2.077GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.88% 38.46MB / 11.63GB
+== 1796871590
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.337GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.39% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.331GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 44.46% 2.08GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.01MB / 11.63GB
+kc-ha-lab-loadgen 1.86% 39.1MB / 11.63GB
+== 1796871596
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.339GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.17% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.331GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 44.24% 2.082GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.96MB / 11.63GB
+kc-ha-lab-loadgen 1.87% 40.17MB / 11.63GB
+== 1796871602
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.34GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 38.00% 1.334GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.331GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 44.04% 2.086GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.01MB / 11.63GB
+kc-ha-lab-loadgen 1.85% 40.22MB / 11.63GB
+== 1796871608
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.338GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.86% 1.331GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 43.81% 2.091GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.01MB / 11.63GB
+kc-ha-lab-loadgen 1.86% 41.58MB / 11.63GB
+== 1796871614
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.18% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.66% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.235GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 43.57% 2.094GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.01MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 41.76MB / 11.63GB
+== 1796871621
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.334GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.53% 1.336GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.237GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 43.37% 2.102GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 41.88MB / 11.63GB
+== 1796871627
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.45% 1.335GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.237GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 43.19% 2.14GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.01MB / 11.63GB
+kc-ha-lab-loadgen 1.86% 43.44MB / 11.63GB
+== 1796871633
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.28% 1.336GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.238GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.99% 2.146GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.02MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 43.6MB / 11.63GB
+== 1796871638
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 37.12% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.24GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.79% 2.162GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 44.4MB / 11.63GB
+== 1796871645
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.328GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.95% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.238GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.83% 2.163GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.04MB / 11.63GB
+kc-ha-lab-loadgen 1.85% 45.08MB / 11.63GB
+== 1796871652
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.84% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.24GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.66% 2.165GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.03MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 45.11MB / 11.63GB
+== 1796871657
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.67% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.241GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.45% 2.165GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 46.53MB / 11.63GB
+== 1796871663
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.19% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.64% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.243GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.36% 2.165GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.1MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 46.72MB / 11.63GB
+== 1796871670
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.47% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.242GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.25% 2.162GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.1MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 46.77MB / 11.63GB
+== 1796871676
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.37% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.245GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.09% 2.163GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.1MB / 11.63GB
+kc-ha-lab-loadgen 1.86% 48.16MB / 11.63GB
+== 1796871682
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.31% 1.333GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.248GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 42.02% 2.161GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.85% 48.42MB / 11.63GB
+== 1796871688
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.343GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.21% 1.331GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.248GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.94% 2.162GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.08MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 48.53MB / 11.63GB
+== 1796871694
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.10% 1.33GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.249GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.83% 2.171GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.86% 49.81MB / 11.63GB
+== 1796871701
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 36.01% 1.329GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.248GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.66% 2.172GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.95MB / 11.63GB
+kc-ha-lab-loadgen 1.85% 49.93MB / 11.63GB
+== 1796871706
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.85% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.248GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.49% 2.172GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 49.93MB / 11.63GB
+== 1796871712
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.344GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.70% 1.332GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.25GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.31% 2.174GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 51.27MB / 11.63GB
+== 1796871718
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.20% 1.344GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.56% 1.334GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.25GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.15% 2.175GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 52.56MB / 11.63GB
+== 1796871725
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.344GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.44% 1.338GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.259GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 41.00% 2.176GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 52.58MB / 11.63GB
+== 1796871731
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.30% 1.336GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.256GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.82% 2.173GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 52.64MB / 11.63GB
+== 1796871737
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.23% 1.339GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.252GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.67% 2.175GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.04MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 54.83MB / 11.63GB
+== 1796871743
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.343GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.14% 1.339GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.255GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.58% 2.177GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.04MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 54.96MB / 11.63GB
+== 1796871749
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 35.03% 1.34GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.44% 2.255GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.51% 2.126GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.02MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 54.96MB / 11.63GB
+== 1796871755
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.88% 1.34GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.256GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.37% 2.126GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.02MB / 11.63GB
+kc-ha-lab-loadgen 1.82% 55.5MB / 11.63GB
+== 1796871761
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.35GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.79% 1.339GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.255GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.21% 2.123GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.84% 56.93MB / 11.63GB
+== 1796871767
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.35GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.65% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.256GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 40.07% 2.125GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.83% 56.95MB / 11.63GB
+== 1796871773
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.352GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.53% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.253GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.94% 2.126GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+kc-ha-lab-loadgen 1.82% 56.95MB / 11.63GB
+== 1796871779
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.353GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.38% 1.343GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.315GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.77% 2.127GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+== 1796871786
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.354GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.23% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.318GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.61% 2.127GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+== 1796871791
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.351GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 34.08% 1.34GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.316GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.44% 2.124GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+== 1796871797
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.22% 1.352GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.90% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.43% 2.316GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.26% 2.126GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.95MB / 11.63GB
+== 1796871803
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.357GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.76% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.42% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 39.08% 2.127GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.98MB / 11.63GB
+== 1796871809
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.358GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.61% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.42% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 38.93% 2.129GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+== 1796871815
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.357GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.47% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.42% 2.317GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 38.77% 2.129GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+== 1796871821
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.356GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.30% 1.341GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.42% 2.316GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 38.59% 2.127GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+== 1796871826
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"mixed","online":["loginFailures","work"],"offline":["actionTokens","authenticationSessions"],"mixed":[]}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.357GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.15% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.315GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 38.41% 2.127GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 84.99MB / 11.63GB
+== 1796871832
+
+[0msite-a xsite: {"site-b":{"status":"online"}}
+site-a pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-j2p2r 1/1 Running 0; keycloak-0 1/1 Running 0; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-kdkst 1/1 Running 0; 
+site-b xsite: {"site-a":{"status":"online"}}
+site-b pods: infinispan-0 1/1 Running 0; infinispan-1 1/1 Running 0; infinispan-router-68b769d678-sgmkk 1/1 Running 0; keycloak-0 1/1 Running 1; keycloak-1 1/1 Running 0; keycloak-operator-989b64995-96l82 1/1 Running 0; 
+kc-ha-lab-k3s-site-b-agent-1 17.21% 1.359GB / 11.63GB
+kc-ha-lab-k3s-site-a-agent-1 33.02% 1.342GB / 11.63GB
+kc-ha-lab-k3s-site-b-server-1 29.41% 2.318GB / 11.63GB
+kc-ha-lab-k3s-site-a-server-1 38.24% 2.128GB / 11.63GB
+kc-ha-lab-haproxy-1 0.67% 85.02MB / 11.63GB

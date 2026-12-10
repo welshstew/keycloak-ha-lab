@@ -1,0 +1,8 @@
+1796873584 k6 start rate=3
+1796873655 stopped wan (no 443 between the sites)
+1796873671 HAProxy: site-a fenced (maint) 15 s after the cut
+1796873851 started wan
+1796873940 bring-online + push-state done: healthy after 88s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a 
+1796873941 HAProxy: site-a back in rotation
+1796873945 k6 done
+1796873971 heal: healthy after 23s

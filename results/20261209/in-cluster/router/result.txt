@@ -1,0 +1,6 @@
+--- results/20261209/in-cluster/router
+  before: 179 ok / 0 failed (100.0%), login p50 97 ms p95 464 ms
+  fault : 544 ok / 0 failed (100.0%), login p50 106 ms p95 223 ms
+  after : 358 ok / 0 failed (100.0%), login p50 94 ms p95 447 ms
+  longest stretch without a successful login: 1.0s (from +299.0s after the fault)
+  total: 1081 ok / 0 failed, cross-site 99%, dropped None, login ms {'max': 1359, 'avg': 129, 'min': 36, 'med': 102, 'p(90)': 197, 'p(95)': 285, 'p(99)': 672}

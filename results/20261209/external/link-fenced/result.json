@@ -1,0 +1,80 @@
+{
+  "dir": "results/20261209/external/link-fenced",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      62,
+      "stopped both GossipRouters (sites cannot replicate)"
+    ],
+    [
+      79,
+      "HAProxy: site-a fenced (maint) 15 s after the cut"
+    ],
+    [
+      260,
+      "started both GossipRouters"
+    ],
+    [
+      379,
+      "bring-online + push-state done: healthy after 119s; actions: bring-online + push-state: site-a: backups to site-b site-b: backups to site-a"
+    ],
+    [
+      379,
+      "HAProxy: site-a back in rotation"
+    ],
+    [
+      380,
+      "k6 done"
+    ],
+    [
+      406,
+      "heal: healthy after 24s"
+    ]
+  ],
+  "before": {
+    "ok": 172,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 1479,
+    "login_ms_p95": 6705,
+    "login_ms_p99": 9492
+  },
+  "fault": {
+    "ok": 847,
+    "failed": 46,
+    "success_rate": 0.9485,
+    "login_ms_p50": 67,
+    "login_ms_p95": 263,
+    "login_ms_p99": 622,
+    "first_failure_s": 4.0,
+    "last_failure_s": 279.0
+  },
+  "longest_gap_without_success_s": 18.0,
+  "longest_gap_starts_at_s_after_fault": 0,
+  "failures_by_step": {
+    "3_token": 3,
+    "1_form": 11,
+    "2_credentials": 32
+  },
+  "summary": {
+    "iterations": 1065,
+    "login_ok": 1019,
+    "login_failed": 46,
+    "login_ok_rate": 0.9568075117370892,
+    "cross_site_rate": 0.14033366045142295,
+    "dropped_iterations": 15,
+    "rate": 3,
+    "login_ms": {
+      "max": 11829,
+      "avg": 491,
+      "min": 34,
+      "med": 76,
+      "p(90)": 971,
+      "p(95)": 3999,
+      "p(99)": 6275
+    }
+  }
+}

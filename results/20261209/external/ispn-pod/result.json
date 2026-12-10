@@ -1,0 +1,70 @@
+{
+  "dir": "results/20261209/external/ispn-pod",
+  "events": [
+    [
+      0,
+      "k6 start rate=3"
+    ],
+    [
+      61,
+      "killed site-a infinispan-0"
+    ],
+    [
+      241,
+      "nothing to restore (StatefulSet recreates the pod)"
+    ],
+    [
+      361,
+      "k6 done"
+    ],
+    [
+      387,
+      "heal: healthy after 23s"
+    ]
+  ],
+  "before": {
+    "ok": 179,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 91,
+    "login_ms_p95": 251,
+    "login_ms_p99": 322
+  },
+  "fault": {
+    "ok": 540,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 98,
+    "login_ms_p95": 315,
+    "login_ms_p99": 776
+  },
+  "after": {
+    "ok": 361,
+    "failed": 0,
+    "success_rate": 1.0,
+    "login_ms_p50": 97,
+    "login_ms_p95": 346,
+    "login_ms_p99": 681
+  },
+  "longest_gap_without_success_s": 1.0,
+  "longest_gap_starts_at_s_after_fault": 299.0,
+  "failures_by_step": {},
+  "summary": {
+    "iterations": 1080,
+    "login_ok": 1080,
+    "login_failed": 0,
+    "login_ok_rate": 1,
+    "cross_site_rate": 0.9842592592592593,
+    "dropped_iterations": null,
+    "rate": 3,
+    "login_ms": {
+      "min": 35,
+      "med": 96,
+      "p(90)": 216,
+      "p(95)": 297,
+      "p(99)": 684,
+      "max": 1269,
+      "avg": 128
+    }
+  }
+}
